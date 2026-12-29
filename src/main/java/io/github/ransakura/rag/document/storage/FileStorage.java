@@ -6,5 +6,7 @@ public interface FileStorage {
 
     StoredFile store(Long kbId, MultipartFile file, String fileName, String extension);
 
+    byte[] read(String storageKey);
+
     void delete(String storageKey);
 }

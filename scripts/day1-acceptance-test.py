@@ -51,6 +51,24 @@ def result_data(body: dict) -> dict:
     return body.get("data") or {}
 
 
+def wait_for_document(
+    runner: Runner, token: str, document_id: int, targets: set[str], timeout: float
+) -> dict:
+    """Poll until the async Day 2 ingestion reaches a terminal state."""
+    detail: dict = {}
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        _, body, _ = runner.request(
+            "GET", f"/api/v1/documents/{document_id}", token=token, timeout=15.0
+        )
+        if body is not None and body.get("code") == 0:
+            detail = result_data(body)
+            if detail.get("status") in targets:
+                return detail
+        time.sleep(0.3)
+    return detail
+
+
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
@@ -415,19 +433,16 @@ def main() -> int:
         f"code={body.get('code') if body else None}",
     )
 
-    status, body, _ = runner.request(
-        "GET", f"/api/v1/documents/{document_id}", token=token, timeout=args.timeout
-    )
-    detail = result_data(body) if body else {}
+    detail = wait_for_document(runner, token, document_id, {"READY", "FAILED"}, args.timeout)
     runner.check(
-        "Document detail is PENDING with zero chunks",
-        body is not None and body.get("code") == 0
-        and detail.get("id") == document_id
+        "Document detail becomes READY with chunks after async ingestion",
+        detail.get("id") == document_id
         and detail.get("kbId") == kb_id
-        and detail.get("status") == "PENDING"
-        and detail.get("chunkCount") == 0
-        and detail.get("retryCount") == 0,
-        f"code={body.get('code') if body else None}",
+        and detail.get("status") == "READY"
+        and int(detail.get("chunkCount") or 0) >= 1
+        and detail.get("errorMessage") in (None, ""),
+        f"status={detail.get('status')} chunks={detail.get('chunkCount')} "
+        f"error={detail.get('errorMessage')}",
     )
 
     status, body, _ = runner.request(
@@ -463,28 +478,32 @@ def main() -> int:
         f"code={body.get('code') if body else None}",
     )
 
-    # 8. DB verification: document PENDING + ingest task persisted + file exists on disk
+    # 8. DB verification: async ingestion completed + file exists on disk
     if args.skip_db_check:
         print("[SKIP] DB / file storage verification (--skip-db-check)")
     else:
         try:
+            # Wait once more so the DB check cannot race the consumer's transaction.
+            detail = wait_for_document(runner, token, document_id, {"READY", "FAILED"}, args.timeout)
             row = run_mysql(
                 project_root,
                 dotenv,
                 "SELECT d.status, d.retry_count, d.chunk_count, d.storage_key, "
-                "t.status, t.attempt, t.max_attempts, t.document_id, t.kb_id "
+                "t.status, t.attempt, t.max_attempts, t.document_id, t.kb_id, t.publish_attempts "
                 "FROM kb_document d JOIN kb_ingest_task t ON t.document_id = d.id "
                 f"WHERE d.id = {document_id} AND t.id = {task_id}",
             )
             parts = row.split("\t") if row else []
             runner.check(
-                "MySQL has PENDING document and PENDING ingest task with attempt=0/max=3",
-                len(parts) == 9 and parts[0] == "PENDING" and parts[1] == "0"
-                and parts[2] == "0" and parts[4] == "PENDING" and parts[5] == "0"
-                and parts[6] == "3" and int(parts[7]) == document_id and int(parts[8]) == kb_id,
+                "MySQL has READY document and SUCCESS ingest task with chunks and attempts",
+                len(parts) == 10 and detail.get("status") == "READY"
+                and parts[0] == "READY" and int(parts[2]) > 0
+                and parts[4] == "SUCCESS" and int(parts[5]) >= 1
+                and parts[6] == "3" and int(parts[7]) == document_id
+                and int(parts[8]) == kb_id and int(parts[9]) >= 0,
                 f"row={row}",
             )
-            if len(parts) == 9:
+            if len(parts) == 10:
                 storage_dir = Path(dotenv.get("APP_STORAGE_DIR", "./data/files"))
                 if not storage_dir.is_absolute():
                     storage_dir = project_root / storage_dir

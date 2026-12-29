@@ -5,6 +5,7 @@ import io.github.ransakura.rag.common.error.BizException;
 import io.github.ransakura.rag.common.error.ErrorCode;
 import io.github.ransakura.rag.common.web.PageResult;
 import io.github.ransakura.rag.common.web.Result;
+import io.github.ransakura.rag.document.dto.ChunkVO;
 import io.github.ransakura.rag.document.dto.DocumentUploadResponse;
 import io.github.ransakura.rag.document.dto.DocumentVO;
 import io.github.ransakura.rag.document.service.DocumentService;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,6 +53,28 @@ public class DocumentController {
     @GetMapping("/documents/{documentId}")
     public Result<DocumentVO> get(@AuthenticationPrincipal AuthUser authUser, @PathVariable Long documentId) {
         return Result.success(documentService.get(documentId, requireUser(authUser).id()));
+    }
+
+    @GetMapping("/documents/{documentId}/chunks")
+    public Result<PageResult<ChunkVO>> chunks(
+            @AuthenticationPrincipal AuthUser authUser,
+            @PathVariable Long documentId,
+            @RequestParam(defaultValue = "1") @Min(value = 1, message = "page 必须大于等于 1") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "size 必须大于等于 1")
+            @Max(value = 100, message = "size 不能超过 100") int size) {
+        return Result.success(documentService.listChunks(documentId, requireUser(authUser).id(), page, size));
+    }
+
+    @PostMapping("/documents/{documentId}/reindex")
+    public Result<DocumentUploadResponse> reindex(@AuthenticationPrincipal AuthUser authUser,
+                                                  @PathVariable Long documentId) {
+        return Result.success(documentService.reindex(documentId, requireUser(authUser).id()));
+    }
+
+    @DeleteMapping("/documents/{documentId}")
+    public Result<Void> delete(@AuthenticationPrincipal AuthUser authUser, @PathVariable Long documentId) {
+        documentService.delete(documentId, requireUser(authUser).id());
+        return Result.success();
     }
 
     private AuthUser requireUser(AuthUser authUser) {

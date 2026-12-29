@@ -62,6 +62,20 @@ public class LocalFileStorage implements FileStorage {
     }
 
     @Override
+    public byte[] read(String storageKey) {
+        if (storageKey == null || storageKey.isBlank()) {
+            throw new BizException(ErrorCode.DOCUMENT_PROCESS_FAILED, "文件存储路径为空");
+        }
+        try {
+            Path target = resolveInsideBase(storageKey);
+            return Files.readAllBytes(target);
+        } catch (IOException ex) {
+            log.error("读取文件失败: storageKey={}", storageKey, ex);
+            throw new BizException(ErrorCode.DOCUMENT_PROCESS_FAILED, "读取文档文件失败");
+        }
+    }
+
+    @Override
     public void delete(String storageKey) {
         if (storageKey == null || storageKey.isBlank()) {
             return;

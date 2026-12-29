@@ -34,6 +34,14 @@ spring:
     username: ${RABBITMQ_USER:rag}
     password: ${RABBITMQ_PASSWORD:rag123456}
     virtual-host: /
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        prefetch: 4
+        default-requeue-rejected: false
   servlet:
     multipart:
       max-file-size: 20MB
@@ -70,8 +78,8 @@ management:
 info:
   app:
     name: rag-knowledge-base
-    version: 0.1.0
-    stage: day1
+    version: 0.2.0
+    stage: day2
 
 springdoc:
   api-docs:
@@ -93,6 +101,29 @@ security:
 
 app:
   storage-dir: ${APP_STORAGE_DIR:./data/files}
+  chunking:
+    size: ${CHUNK_SIZE:600}
+    overlap: ${CHUNK_OVERLAP:80}
+  embedding:
+    provider: ${EMBEDDING_PROVIDER:mock}
+    base-url: ${EMBEDDING_BASE_URL:}
+    api-key: ${EMBEDDING_API_KEY:}
+    model: ${EMBEDDING_MODEL:}
+    dimensions: ${EMBEDDING_DIM:1024}
+    batch-size: ${EMBEDDING_BATCH_SIZE:16}
+    max-retries: ${EMBEDDING_MAX_RETRIES:2}
+    retry-backoff-ms: ${EMBEDDING_RETRY_BACKOFF_MS:300}
+    timeout-seconds: ${EMBEDDING_TIMEOUT_SECONDS:30}
+    mock-failure-count: ${EMBEDDING_MOCK_FAILURE_COUNT:0}
+  ingest:
+    publish-timeout-seconds: ${INGEST_PUBLISH_TIMEOUT_SECONDS:5}
+    publish-retry-delay-seconds: ${INGEST_PUBLISH_RETRY_DELAY_SECONDS:60}
+    processing-timeout-seconds: ${INGEST_PROCESSING_TIMEOUT_SECONDS:600}
+    recovery-interval-ms: ${INGEST_RECOVERY_INTERVAL_MS:60000}
+    recovery-batch-size: ${INGEST_RECOVERY_BATCH_SIZE:50}
+  elasticsearch:
+    url: ${ES_URL:http://127.0.0.1:9200}
+    index: ${ES_INDEX:kb_chunks}
 
 logging:
   pattern:

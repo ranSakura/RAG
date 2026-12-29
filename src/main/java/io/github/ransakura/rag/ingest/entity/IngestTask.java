@@ -26,6 +26,8 @@ public class IngestTask {
 
     private Integer maxAttempts;
 
+    private Integer publishAttempts;
+
     private String errorMessage;
 
     private LocalDateTime startedAt;

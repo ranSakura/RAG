@@ -3,7 +3,64 @@ package io.github.ransakura.rag.document.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.ransakura.rag.document.entity.Document;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
+
+import java.time.LocalDateTime;
 
 @Mapper
 public interface DocumentMapper extends BaseMapper<Document> {
+
+    @Update("""
+            UPDATE kb_document
+            SET status = #{status}, error_message = NULL, updated_at = #{now}
+            WHERE id = #{documentId} AND status NOT IN ('DELETING', 'DELETED')
+            """)
+    int updateStage(@Param("documentId") Long documentId,
+                    @Param("status") String status,
+                    @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE kb_document
+            SET status = 'READY', chunk_count = #{chunkCount}, retry_count = #{retryCount},
+                indexed_at = #{now}, error_message = NULL, updated_at = #{now}
+            WHERE id = #{documentId} AND status NOT IN ('DELETING', 'DELETED')
+            """)
+    int markReady(@Param("documentId") Long documentId,
+                  @Param("chunkCount") int chunkCount,
+                  @Param("retryCount") int retryCount,
+                  @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE kb_document
+            SET status = 'FAILED', retry_count = #{retryCount}, error_message = #{errorMessage},
+                updated_at = #{now}
+            WHERE id = #{documentId} AND status NOT IN ('DELETING', 'DELETED')
+            """)
+    int markFailed(@Param("documentId") Long documentId,
+                   @Param("retryCount") int retryCount,
+                   @Param("errorMessage") String errorMessage,
+                   @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE kb_document
+            SET status = 'PENDING', error_message = NULL, chunk_count = 0, retry_count = 0,
+                indexed_at = NULL, updated_at = #{now}
+            WHERE id = #{documentId} AND status IN ('READY', 'FAILED')
+            """)
+    int prepareReindex(@Param("documentId") Long documentId, @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE kb_document
+            SET status = 'DELETING', updated_at = #{now}
+            WHERE id = #{documentId} AND status IN ('PENDING', 'READY', 'FAILED')
+            """)
+    int markDeleting(@Param("documentId") Long documentId, @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE kb_document
+            SET status = 'DELETED', updated_at = #{now}
+            WHERE id = #{documentId} AND status = 'DELETING'
+            """)
+    int markDeleted(@Param("documentId") Long documentId, @Param("now") LocalDateTime now);
 }

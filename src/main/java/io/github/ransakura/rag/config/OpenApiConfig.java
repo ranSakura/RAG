@@ -17,8 +17,8 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("RAG 知识库后端 API")
-                        .version("0.1.0")
-                        .description("Java 自研轻量 RAG 知识库后端。Day 1 已提供认证、知识库与文档上传骨架。"))
+                        .version("0.2.0")
+                        .description("Java 自研轻量 RAG 知识库后端。Day 2 提供异步入库、文档切块与 Elasticsearch 索引。"))
                 .components(new Components().addSecuritySchemes(schemeName,
                         new SecurityScheme()
                                 .name(schemeName)

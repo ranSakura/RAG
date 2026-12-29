@@ -1,321 +1,432 @@
-# 架构与设计说明（Day 1–Day 2）
+# 架构与设计说明（Day 1–Day 4）
 
-> 本文记录 RAG 知识库后端当前**已经实现并验证**的架构与设计；Day 3 起的检索、会话、LLM 与评测仍标注为“计划中”。  
-> 最后更新：2026-12-29（Day 2 完成时，版本 `0.2.0`，代码提交 `15ea9bb`）。
+> 文档版本：0.4.0（Day 4 完成态）
+> 代码提交：`3169ca5`（`feat(rag): complete Day 3 retrieval and Day 4 chat`）
+> 适用代码：`RAG` 仓库当前 `main`；与源码、`docs/day1-report.md`–`docs/day4-report.md` 交叉核对
+> 说明：本文只描述**已落地并验证**的实现；Day 5 的评估、真实模型验证与后续演进单独列出，不混入现状。
 
-## 1. 项目定位
+## 1. 文档目的与范围
 
-`rag-knowledge-base` 是一个面向求职展示、同时用于系统学习 RAG 工程的 Java 后端项目。它不是 RAGFlow / LightRAG 的二次封装，而是用 Java 自研一条可解释、可验证的轻量 RAG 链路，用来练习以下能力：
+本文回答四个问题：
 
-- 后端工程化：REST、认证授权、统一异常、参数校验、Flyway、测试、文档；
-- 文档工程：可靠异步入库、任务状态机、失败重试/恢复、幂等；
-- 检索工程（Day 3 起）：切块、Embedding、BM25 + 向量检索、权限过滤、评测；
-- LLM 应用（Day 4 起）：Prompt、引用、拒答、SSE 流式、多轮会话；
-- 证据意识：每个结论有测试、验收或数据证据；不把规划包装成已实现。
+1. 目标系统长什么样、当前实现走到了哪一步；
+2. 代码如何分层、各模块职责与依赖关系；
+3. 入库、检索、对话三条主链路的数据流与事务/一致性边界；
+4. 关键设计为什么这么做、代价是什么、当前**没有**做什么。
 
-RAGFlow（Apache-2.0）与 LightRAG（MIT）只作为设计参考和对照：前者偏平台级文档理解与引用体验，后者偏图谱化检索研究。本项目 v1 不复制其代码，也不覆盖 OCR、复杂版面、GraphRAG、Agent、模型微调等方向。
+当前基线（2026-12-29）：
 
-## 2. 目标架构与当前范围
+- 版本 `0.4.0`，代码提交 `3169ca5`；Day 1–Day 4 功能均已落地。
+- 19 个业务接口：认证 3、知识库 5、文档 6、检索 1、对话会话/消息 4。
+- 86 个 JUnit 单元测试通过（19 个测试类）；验收脚本结果：Day 1 HTTP 24/24（脚本共 26 项，2 项 DB/文件检查受沙箱 Docker CLI 限制未执行）、Day 2 35/35、Day 3 14/14、Day 4 27/27。
+- 默认使用 Mock Embedding 与 Mock LLM，Rerank 关闭；不依赖任何外部模型服务即可跑通全链路。
 
-### 2.1 目标链路（v1）
+不在本文范围：Day 5+ 的评估体系、真实 LLM / Embedding / Rerank 服务验证、生产部署与运维方案。
 
-```text
-客户端
-  │  HTTP / SSE
-  ▼
-TraceIdFilter → Spring Security(JWT) → Spring MVC
-  │
-  ├─► Controller → Service ─────────────► FileStorage（本地磁盘）
-  │
-  ├─► MySQL（元数据：用户、知识库、文档、任务、切块；会话/消息/检索日志表已建）
-  │
-  ├─► RabbitMQ（文档入库任务）→ 消费者：解析 → 切块 → Embedding → 写 chunk/ES → 更新状态
-  │
-  ├─► Elasticsearch（kb_chunks：文本字段 + dense_vector；检索与 RRF 在 Day 3）
-  │
-  └─► LLM / Embedding / Rerank（OpenAI-compatible 接口；Embedding 已接入，LLM/Rerank 计划中）
+## 2. 目标架构与当前边界
+
+### 2.1 目标架构
+
+```
+                 ┌──────────────────────────── 客户端（Web / curl / 后续前端）────────────────────────────┐
+                 │  认证、知识库、上传、检索、对话（SSE 流式回答）                                            │
+                 └───────────────────────────────────┬─────────────────────────────────────────────────┘
+                                                     │ HTTP / JSON / SSE
+                                      ┌──────────────▼──────────────┐
+                                      │ Spring Boot 3.2.5（JDK 17） │
+                                      │ Security + JWT / TraceId    │
+                                      │ Controller → Service        │
+                                      └──┬───────┬───────┬───────┬──┘
+             ┌───────────────────────────┘       │       │       └────────────────────────────┐
+             ▼                                   ▼       ▼                                    ▼
+     ┌──────────────┐                   ┌─────────────┐ ┌──────────────┐            ┌──────────────────┐
+     │ MySQL 8      │                   │ 本地文件存储 │ │ RabbitMQ     │            │ Embedding / LLM  │
+     │ 业务数据     │                   │ 上传原文件   │ │ 入库任务队列 │            │ / Rerank（HTTP） │
+     └──────────────┘                   └─────────────┘ └──────┬───────┘            └──────────────────┘
+             │                                               │
+             │                                    ┌──────────▼──────────┐
+             │                                    │ Ingest Worker       │
+             │                                    │ 解析 → 切块 → 向量化 │
+             │                                    └──────────┬──────────┘
+             │                                               │
+             │                                    ┌──────────▼──────────┐
+             └───────────────┬────────────────────│ Elasticsearch       │
+                             │                    │ kb_chunks（BM25+kNN）│
+                             │                    └─────────────────────┘
+                  ┌──────────▼──────────┐
+                  │ 检索：BM25 + kNN     │
+                  │ → RRF → Rerank（可选）│
+                  │ → 对话上下文 → LLM   │
+                  └─────────────────────┘
+
+   目标态还包括（当前未实现或未启用）：Redis（缓存/限流/会话）、检索日志 kb_retrieval_log、
+   评估集与指标报告、真实 Rerank / 真实 LLM 验证、多消费者与管理端。
 ```
 
-### 2.2 当前实现（Day 1–Day 2）
+### 2.2 当前边界
 
-```text
-客户端
-  │
-  ▼
-TraceIdFilter → Spring Security → Spring MVC
-  │
-  ├─► AuthController / AuthService → UserMapper ──────────────► MySQL
-  ├─► KnowledgeBaseController / KnowledgeBaseService ──────────► MySQL
-  ├─► DocumentController → DocumentService
-  │      ├─► LocalFileStorage ───────────────────────────────► ./data/files（事务失败时删除已写文件）
-  │      ├─► DocumentMapper / IngestTaskMapper ───────────────► MySQL（同一事务：文档 + PENDING 任务）
-  │      └─► IngestTaskDispatcher（事务提交后）→ RabbitMQ
-  │
-  └─► IngestMessageConsumer → IngestProcessor
-         ├─► IngestTaskMapper.claim（CAS 认领，PROCESSING）
-         ├─► DocumentParser（Tika / PDFBox / Markdown / TXT）
-         ├─► TextChunker（600 字符 / 80 重叠）
-         ├─► EmbeddingService → Mock 或 OpenAI-compatible /embeddings
-         ├─► ChunkStoreService → MySQL kb_chunk
-         ├─► EsChunkIndexer → Elasticsearch kb_chunks（写入/删除）
-         └─► IngestLifecycleService（MySQL：文档 READY/FAILED、任务 SUCCESS/FAILED）
+| 组件 | 当前角色 | 状态 / 限制 |
+| --- | --- | --- |
+| Spring Boot 应用 | 全部业务 API、SSE 对话、异步入库消费者、恢复调度 | 单体；Web MVC（非 WebFlux） |
+| MySQL 8 | 用户、知识库、文档、入库任务、chunk、会话、消息 | Flyway V1 + V2，共 8 张业务表；无 V3 |
+| 本地文件存储 | 上传原文件落盘 | `APP_STORAGE_DIR`（默认 `./data/files`），单机本地盘 |
+| RabbitMQ | 异步入库任务队列 + 失败/超时重发 | 单队列、单消费者；AUTO ACK；配置了 DLX/DLQ（`rag.ingest.dlx.exchange` / `rag.ingest.dlq`），但仅承接监听器/消息转换级异常，无自动重放；业务失败在消费端捕获并落 `FAILED` |
+| Elasticsearch | `kb_chunks` 索引：文本 BM25 + 1024 维 dense_vector kNN | 单索引、`cjk` 分析器；索引缺失时启动只告警、首次写入/检索再建 |
+| Embedding | 入库与查询向量化 | 默认 Mock（确定性 1024 维）；OpenAI 兼容客户端已实现但**未对真实服务验证** |
+| LLM | 对话回答 | 默认 Mock 流式；OpenAI 兼容流式客户端已实现但**未对真实服务验证** |
+| Rerank | 检索结果重排 | 默认关闭；HTTP `/rerank` 客户端已实现但**未对真实服务验证**；关闭时显式 `rerank=true` 返回 `6003` |
+| Redis | 已编排容器 | **未使用**，不是运行必需依赖 |
+| `kb_retrieval_log` | 预留检索记录表 | **未写入**；检索当前不落日志 |
+| 评估 / 指标 | Day 5 计划 | 未实现：无评估集、指标、评估脚本、评估报告 |
+| Knife4j / OpenAPI | `/doc.html`、`/v3/api-docs` | 已启用；仅本地开发便利，未做生产安全收敛 |
 
-IngestRecoveryScheduler（每 60 秒）→ 补发 PENDING 任务 / 回收卡住的 PROCESSING 任务
-```
+### 2.3 启动与初始化顺序
 
-当前**已实际使用**：MySQL、本地磁盘、RabbitMQ、Elasticsearch（只做索引写入/删除）、Embedding（默认 Mock）。  
-当前**尚未用于业务**：Redis（容器已启动，保留给后续会话/缓存/限流）、Elasticsearch 检索查询（Day 3）、LLM 与 Rerank（Day 4–5）。
+1. 读取配置：`application.yml` 中大量 `${ENV:default}` 占位符；`.env` 通过 `spring.config.import: optional:file:./.env[.properties]` **可选加载**（当前工作目录为 `RAG/` 时生效），因此 env 变量与 `.env` 均可提供配置。**启动阶段没有集中的配置校验**：Embedding / LLM / Rerank 的必填项在**实际调用时**才校验（如 OpenAI Embedding 报 `未配置 OPENAI_BASE_URL` 等、对话报 `OpenAI 兼容对话配置不完整`、Rerank 报 `Rerank 服务未配置`），失败按 `6003` 映射。
+2. Flyway 迁移：`V1__init_schema.sql`、`V2__day2_ingest_and_chunks.sql` 建表。
+3. Spring Security、MyBatis-Plus 分页、Knife4j 初始化。
+4. RabbitMQ 声明：`RabbitIngestConfig` 声明入库交换机/队列/绑定（`rag.ingest.exchange` → `rag.ingest.queue`，routing key `rag.ingest`）以及死信交换机/队列/绑定（`rag.ingest.dlx.exchange` → `rag.ingest.dlq`，routing key `rag.ingest.dead`）；监听器为 AUTO ACK（未设置 `acknowledge-mode`），`prefetch=4`、`default-requeue-rejected=false`。
+5. `EsIndexInitializer`（`ApplicationRunner`）调用 `EsChunkIndexer.ensureIndex()` 幂等创建 `kb_chunks` 索引；**失败只记 warn**（`Elasticsearch 索引初始化失败，将在首次使用时重试`），不阻断启动。
+6. `IngestRecoveryScheduler` 在 `app.ingest.recovery-interval-ms`（默认 60s，首次延迟同值）后开始扫描过期 `PENDING` / `PROCESSING` 任务。
+7. 端口默认 `8080`；健康检查 `/actuator/health`；接口文档 `/doc.html`。
 
-### 2.3 七天里程碑
+> 本地验收环境使用 `MYSQL_PORT=3307`、`ES_PORT=9201`、`RABBITMQ_PORT=5673` 等非默认端口（见 `.env`）；Redis 容器即使启动也不参与业务。
 
-| 阶段 | 内容 | 当前状态 |
-|---|---|---|
-| Day 1 | 骨架、基础设施、8 张表、JWT、知识库 CRUD、上传、任务 PENDING、异常、API 文档、测试与验收 | 已完成（`6bbf720`） |
-| Day 2 | RabbitMQ 异步入库、解析、切块、Embedding、写 MySQL chunk 与 ES、发布补偿与卡住任务恢复、重索引/删除清理 | 已完成（`15ea9bb`） |
-| Day 3 | BM25 + kNN + RRF 检索、权限过滤、可选 Rerank、检索 API 与测试 | 计划中 |
-| Day 4 | 会话/消息、检索增强、非流式 + SSE、引用校验、拒答、多轮历史 | 计划中 |
-| Day 5 | 评测集、评测脚本、VECTOR/HYBRID(/RERANK) 指标与评测报告 | 计划中 |
-| Day 6 | 限流、跨异步链路观测、恢复/清理测试、CI、工程文档定稿 | 计划中（traceId 已部分传入 MQ 消费者） |
-| Day 7 | 学习/面试文档、最终验收、v1.0.0 交付 | 计划中 |
+## 3. 版本与里程碑
 
-### 2.4 当前版本
+| 阶段 | 版本 | 提交 | 主要内容 | 验收 |
+| --- | --- | --- | --- | --- |
+| Day 1 | 0.1.0 | `6bbf720` | 工程骨架、统一响应/错误码/TraceId、JWT 认证、知识库 CRUD 与可见性、文档上传与本地存储、RabbitMQ 声明与消息发布、Flyway V1、Knife4j | HTTP 24/24（脚本 26 项中 2 项 DB/文件检查受沙箱 Docker CLI 限制） |
+| Day 2 | 0.2.0 | `15ea9bb` | 异步入库（AUTO ACK + DLX/DLQ、发布确认、CAS 幂等、失败补偿、恢复调度）、Tika 解析、切块、Embedding Mock/OpenAI、ES 索引器、文档重试/重建/删除 | 35/35 |
+| Day 3 | 0.3.0（未单独打 tag，合并于 `3169ca5`） | `3169ca5` | 检索 API（BM25 + kNN + RRF）、VECTOR 阈值、可选 HTTP Rerank、检索权限与错误码、ES 索引启动初始化 | 14/14 |
+| Day 4 | 0.4.0 | `3169ca5` | 会话/消息 API、SSE 流式对话、历史窗口、引用解析与校验、无依据拒答、Mock 与 OpenAI 兼容流式客户端、会话权限 | 27/27 |
 
-- 版本：`0.2.0`（`day2`）。
-- 单元测试：46 个，全部通过（11 个测试类）。
-- 验收：Day 2 验收脚本 35/35；Day 1 验收脚本已适配异步，HTTP-only 模式 24/24，完整模式另需 MySQL 行与文件检查。
-- 代码提交：Day 1 `6bbf720`，Day 2 `15ea9bb`。详见 [Day 2 验收报告](day2-report.md)。
+> Day 3 与 Day 4 在同一提交 `3169ca5` 中完成；文档更新在后续提交。验证记录见 `docs/day3-report.md`、`docs/day4-report.md` 与 README 第 9 节。
 
-## 3. 代码模块与职责（Day 2）
+## 4. 模块地图
 
-包根：`io.github.ransakura.rag`。
+根包：`io.github.ransakura.rag`（`src/main/java/io/github/ransakura/rag`）。
 
-| 模块 | 关键类 | 职责 |
-|---|---|---|
-| 启动与配置 | `RagApplication`、`config/` | `@SpringBootApplication`、属性扫描；Security、MyBatis-Plus、OpenAPI、Rabbit、调度；`ChunkingProperties`/`EmbeddingProperties`/`IngestProperties`/`ElasticsearchProperties` |
-| 认证 | `auth/` | 注册、登录、JWT、`AuthUserDetailsService`、`JwtAuthenticationFilter`、当前用户 |
-| 知识库 | `kb/` | KB 增删改查、分页、`PRIVATE/PUBLIC` 可见性、所有者判断 |
-| 文档 | `document/` | 上传校验、本地存储、文档/任务落库、查询；`parse/` 解析、`chunk/` 切块、`storage/` 存储、`ChunkStoreService` |
-| 入库任务 | `ingest/` | 任务实体/Mapper、入库消息、生产者确认/退回、`IngestMessageConsumer`、`IngestProcessor`、`IngestLifecycleService`、`IngestRecoveryScheduler` |
-| Embedding | `embedding/` | `EmbeddingProvider` 抽象、`MockEmbeddingProvider`、`OpenAiEmbeddingProvider`、`EmbeddingService` 批量/重试 |
-| 检索索引 | `search/` | `EsChunkIndexer`：`kb_chunks` 索引映射、bulk 写入、按文档删除 |
-| 公共 | `common/` | `Result`、`PageResult`、`ErrorCode`、`BizException`、`GlobalExceptionHandler`、`TraceIdFilter`、`TimeUtils`、`SecurityResponseWriter` |
+| 包 | 关键类 | 职责 |
+| --- | --- | --- |
+| `config` | `SecurityConfig`、`RabbitIngestConfig`、`ChatStreamConfig`、`MybatisPlusConfig`、`OpenApiConfig`、`SchedulingConfig`，各 `*Properties` | 安全过滤链、Rabbit 声明、SSE 线程池、分页插件、Knife4j、调度开关；配置绑定（`JwtProperties`、`RetrievalProperties`、`RerankProperties`、`EmbeddingProperties`、`ChunkingProperties`、`IngestProperties`、`ChatProperties` 等） |
+| `common` | `Result`、`PageResult`、`ErrorCode`、`BizException`、`GlobalExceptionHandler`、`TraceContext` / `TraceIdFilter` | 统一响应与错误码、全局异常处理、TraceId（`X-Trace-Id`，`[A-Za-z0-9_-]{8,64}`，否则生成 32 位 UUID；写入 MDC 与响应头）；业务错误 `BizException` |
+| `auth` | `AuthController`、`AuthService`、`JwtService`、`JwtAuthenticationFilter`、`AuthUser`、`AuthUserDetailsService` | 注册/登录/当前用户；BCrypt 密码；HS256 JWT；过滤器从 Bearer token 解析用户并**重新查库**加载最新状态；token 无效/用户不可用时不直接写响应，清空上下文交由入口点按 `4010` 返回 |
+| `kb` | `KnowledgeBaseController` / `KnowledgeBaseService` | 知识库 CRUD；`PUBLIC` / `PRIVATE`（创建默认 `PRIVATE`）；`requireReadable` / `requireReadableForRetrieval` / `requireOwned` 权限判定（详见 6.2） |
+| `document` | `DocumentController`、`DocumentService`、`DocumentParser`（Tika/PDFBox）、`TextChunker`、`ChunkStoreService`、`LocalFileStorage`、`DocumentMapper`、`ChunkMapper` | 上传（`file` 字段；扩展名白名单 `pdf/docx/md/txt`；空文件拒绝；20MB 上限；落盘 + SHA-256 记录，**不做内容去重**）、列表/详情/分片分页/重建/删除、解析与切块（600 字 / 80 重叠、标题路径、页码） |
+| `ingest` | `IngestTaskDispatcher`、`IngestMessageConsumer`、`IngestProcessor`、`IngestRecoveryScheduler`、`IngestLifecycleService`、`IngestMessage` | 事务提交后发布入库消息（发布确认与超时）、AUTO ACK + DLX/DLQ、任务状态 CAS 认领、阶段推进、失败清理、恢复扫描与重发 |
+| `embedding` | `EmbeddingService`、`MockEmbeddingProvider`、`OpenAiEmbeddingProvider`、`EmbeddingProvider` | Mock 确定性向量（SHA-256 派生，1024 维）与 OpenAI 兼容 `/embeddings`；批量 16、重试 2 次；错误映射 `6002`（入库场景） |
+| `search` | `EsChunkIndexer`、`EsIndexInitializer`、`EsChunkSearcher`、`EsRetrievalQueryBuilder` | 索引创建/批量写入/按文档删除；`kb_chunks` 单索引；BM25 与 kNN 查询构造；`READY` 文档集合过滤 |
+| `retrieval` | `RetrievalController`、`RetrievalService`、`RrfFusion`、`HttpRerankClient`、`RerankClient` | 检索参数校验与权限、向量化查询、BM25 + kNN 召回、应用层 RRF（k=60）、VECTOR 阈值判定、可选 Rerank、结果组装与错误码映射 |
+| `chat` | `ChatController`、`ChatService`、`ChatSessionService`、`ChatPromptBuilder`、`CitationParser`、`MockChatClient`、`OpenAiCompatibleChatClient`、`SseChatStreamSink`、`AtomicChatStreamControl` | 会话与消息、历史窗口、检索与拒答、Prompt 构造、流式/同步输出、引用解析、消息持久化、SSE 生命周期与客户端断开取消 |
 
-分层调用固定为 `Controller → Service → Mapper`，Controller 不直接调用 Mapper。需要登录的 Controller 显式从 `@AuthenticationPrincipal AuthUser` 取当前用户，并做空值保护（4010）。
+测试包（`src/test/java`）：19 个纯单元测试类（Mockito，无 Spring 上下文、无真实 MySQL/ES/MQ/Rabbit），对应 `auth`、`kb`、`document`、`ingest`、`embedding`、`retrieval`、`chat`；其中检索 3 个类 14 个测试（`RetrievalServiceTest`、`RrfFusionTest`、`EsRetrievalQueryBuilderTest`），对话 5 个类 26 个测试。详见第 8 节。
 
-## 4. 关键流程
+## 5. 数据模型与存储
 
-### 4.1 启动与数据库迁移
+### 5.1 MySQL 表（Flyway V1 + V2，共 8 张）
 
-1. Spring Boot 3.2.5 启动，激活 `application.yml`。
-2. `application.yml` 通过 `spring.config.import: optional:file:./.env[.properties]` 读取**当前工作目录**下的 `.env`（因此必须在仓库根目录启动）。
-3. Hikari 连接 MySQL（本地验证为 3307 端口、库 `rag_kb`）。
-4. Flyway 校验并应用 `V1__init.sql`（8 张业务表）与 `V2__ingest_publish_attempts.sql`（任务表增加 `publish_attempts`）。
-5. `MybatisPlusConfig` 注册分页插件；`MybatisMetaObjectHandler` 自动填充 `createdAt`、`updatedAt`（固定 `Asia/Shanghai`）。
-6. 应用启动时声明 RabbitMQ 交换机/队列；`SchedulingConfig` 开启定时任务（恢复调度）。Elasticsearch 索引在第一次入库时按需创建（`kb_chunks`）。
-7. 安全链装配 `JwtAuthenticationFilter`，Tomcat 在 8080 端口启动。
+| 表 | 用途 | 关键字段 / 约束 |
+| --- | --- | --- |
+| `kb_user` | 用户 | `username` 唯一、`password_hash`（BCrypt）、`enabled` |
+| `kb_knowledge_base` | 知识库 | `owner_id`、`name`、`description`、`visibility`（`PUBLIC`/`PRIVATE`） |
+| `kb_document` | 文档 | `kb_id`、`file_name`、`file_ext`、`mime_type`、`file_size`、`file_path`、`sha256`、`status`（`PENDING`/`PROCESSING`/`READY`/`FAILED`）、`error_message`、`chunk_count`、`retry_count`、`indexed_at` |
+| `kb_ingest_task` | 入库任务 | `document_id`、`status`（`PENDING`/`PROCESSING`/`SUCCESS`/`FAILED`/`CANCELLED`）、`attempt`、`max_attempts`、`publish_attempts`、`stage`、`error_message`、`started_at`、`finished_at` |
+| `kb_chunk` | 文档分片（MySQL 侧） | `document_id`、`kb_id`、`chunk_index`、`content`、`token_count`、`section_path`、`page_no`；重建/删除时整文档替换或清除 |
+| `kb_chat_session` | 对话会话 | `kb_id`、`user_id`、`title`（默认 `新对话`，≤255） |
+| `kb_chat_message` | 会话消息 | `session_id`、`role`（`USER`/`ASSISTANT`）、`content`、`citations`（JSON 文本）、`prompt_tokens`、`completion_tokens`、`model`、`latency_ms`、`status` |
+| `kb_retrieval_log` | 检索日志（预留） | **当前未写入**；仅建表，留待后续可观测性/评估使用 |
 
-### 4.2 注册、登录与 JWT
+详细字段、索引与说明见 `docs/data-model.md`（由数据模型文档维护；本节只列架构相关摘要）。
 
-- 密码使用 `BCryptPasswordEncoder` 加密存储，用户名唯一。
-- 登录由 Spring Security `AuthenticationManager` 校验；成功后由 `JwtService` 生成 HS256 JWT。
-- JWT Claims：`sub` 为用户名、`uid` 为用户 id、`iat`、`exp`（默认 24 小时）；密钥至少 32 字节，太短启动失败。
-- `JwtAuthenticationFilter` 从 `Authorization: Bearer <token>` 提取用户名，并按用户名重新查询数据库，构造 `AuthUser` 放进 `SecurityContext`。禁用/删除用户后旧 token 不能继续使用；代价是每次认证多一次数据库查询。
-- 注册/登录不需要 token；`/api/v1/auth/me` 需要。JWT 缺失、失效、用户不存在由 `AuthenticationEntryPoint` 返回 HTTP 200 + `code=4010`；无权限返回 4030。
+### 5.2 Elasticsearch 索引 `kb_chunks`
 
-### 4.3 知识库权限与操作
+单索引承载全部 chunk 的文本与向量，便于 BM25 与 kNN 在同一索引内完成。映射由 `EsChunkIndexer.buildMapping()` 在 `ensureIndex()` 中创建（`dynamic: false`）：
 
-- 所有 KB 操作都需要登录。
-- 可读规则：`owner_id == 当前用户`，或 `visibility == PUBLIC`。对 `PRIVATE` 知识库的非所有者，读写都按“不存在”（4040）处理，避免暴露资源是否存在。
-- 可写规则：只有所有者；`PUBLIC` 允许其他登录用户读，但改/删/上传/看 chunks/reindex 仍只有所有者。
-- 列表返回“自己的 KB + 所有 PUBLIC KB”，按 `created_at DESC, id DESC` 排序；`documentCount` 只统计非 `DELETED` 文档。
-- `PATCH` 只接受 `name`、`description`、`visibility`，空更新返回 4001，只 set 非空字段。
-- 删除 KB 前统计仍存在的文档（`status != DELETED`）；只要存在任何未删除文档就返回 4090。**Day 2 已实现文档删除接口**；文档逻辑删除后可再删除空知识库。
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `chunkId` | `long` | MySQL `kb_chunk.id` |
+| `kbId` | `long` | 知识库 ID，检索过滤 |
+| `documentId` | `long` | 文档 ID，检索过滤与按文档删除 |
+| `chunkIndex` | `integer` | 文档内分片序号（0 起） |
+| `documentName` | `text` + `cjk` | 文件名，`_source` 返回；当前 BM25 查询只匹配 `content`，该字段不参与打分 |
+| `content` | `text` + `cjk` | 分片正文，参与 BM25 |
+| `contentEmbedding` | `dense_vector`（`dims=EMBEDDING_DIM`，默认 1024；`index=true`；`similarity=cosine`） | 问题与分片向量的 kNN 相似度 |
+| `sectionPath` | `keyword` | 标题路径（如 `# 标题 > ## 小节`），返回展示 |
+| `pageNo` | `integer` | PDF 页码；其他类型为空 |
+| `tokenCount` | `integer` | 估算 token 数 |
 
-### 4.4 文档上传与 MQ 投递（Day 2）
+- 文档 `_id` 固定为 `documentId:chunkIndex`，重复写入幂等覆盖；重建或删除时先 `_delete_by_query`（按 `documentId`）再写入/清理。
+- 批量写入使用 `POST /{index}/_bulk?refresh=true`，请求体按 UTF-8 字节发送（Day 2 修复了中文/emoji 乱码问题）；`errors=true` 时抛 `6002`。
+- 建索引是幂等的（`HEAD` 存在则跳过，双重检查 + 同步块）；ES 不可用时启动只告警，首次写入/检索时再尝试并可能返回 `6002`/`6004`/`6003`。
+- 因 `EMBEDDING_DIM` 写入映射，修改维度后必须重建索引与文档；当前无自动迁移。
 
-```text
-POST multipart file
-  │
-  ▼
-Security(JWT) → DocumentController.upload(kbId, file)
-  │
-  ▼
-DocumentService.upload(kbId, userId, file)  @Transactional
-  ├─ 查询 KB + 校验所有者（非所有者：4040/4030）
-  ├─ 校验空文件、大小、文件名、扩展名
-  ├─ 读取字节并计算 SHA-256
-  ├─ LocalFileStorage.store() → ./data/files/{kbId}/{uuid}.{ext}
-  ├─ INSERT kb_document（PENDING, retry_count=0, chunk_count=0）
-  ├─ INSERT kb_ingest_task（PENDING, attempt=0, max_attempts=3, publish_attempts=0）
-  ├─ 注册事务同步：afterCommit → IngestTaskDispatcher.publishAfterCommit()
-  └─ 任一步失败 → 事务回滚 + 删除已写入文件（现有部署在本机文件系统）
-  │
-  ▼
-返回 DocumentUploadResponse{documentId, taskId, fileName, status=PENDING}
-  │（事务提交后）
-  ▼
-IngestMessagePublisher.publish（publisher confirm，最长等待配置 5 秒；检查 mandatory return）
-  ├─ 确认成功且未被退回：完成
-  └─ 确认失败/退回/超时：记录告警，文档与任务保持 PENDING，等待恢复调度补发
-```
+### 5.3 文件存储
 
-关键点：
+- 上传原文件保存到 `APP_STORAGE_DIR`（默认 `./data/files`），路径由 `LocalFileStorage` 生成；数据库保存相对路径与 `sha256`（仅记录，不参与去重）。
+- 文档物理删除时同时删除文件与 chunk；删除后旧文件不可恢复；不做回收站。
 
-1. 文件保存与数据库写入不是一个事务，采用“先写文件，再写库，库失败清文件”的补偿策略；进程崩溃窗口仍可能留下孤儿文件。
-2. 存储名由服务端生成（`UUID + 小写扩展名`），原始文件名只用于展示；扩展名白名单 `pdf/docx/md/txt`。
-3. 上传大小限制既在 Spring multipart 配置（20 MB/请求上限 21 MB）拦截，也在 Service 层校验，超限返回 6001。
-4. **消息只在数据库提交后发送**，避免消费者看到未提交的文档/任务；发布失败不阻止上传接口返回 PENDING，由恢复调度兜底。
-5. 上传接口返回时唯一保证的是 PENDING；解析、切块、Embedding、索引在消费者中异步进行。
-6. 重索引时 `prepareReindex` 清空 `error_message`、`chunk_count` 与 `indexed_at`，删除该文档现有 chunk 行并创建新任务；旧的 ES chunk 在新任务消费时先删除再重建。
+## 6. 关键流程
 
-### 4.5 异步入库流水线（Day 2 核心）
+### 6.1 认证与 JWT
 
-```text
-IngestMessage{taskId, documentId, kbId, attempt, traceId}
-  │
-  ▼
-IngestMessageConsumer：设置 MDC traceId → IngestProcessor.process
-  │
-  ├─ claim(taskId)：UPDATE ... SET status=PROCESSING, attempt=attempt+1, started_at=...
-  │      条件：status='PENDING' AND attempt < max_attempts
-  │      claim=0 → 视为重复消息/非 PENDING，直接返回（幂等）
-  ├─ 读取 task/document，校验文档存在且未删除、kbId 一致
-  ├─ PARSING：读取文件（FileStorage.read）→ DocumentParser.parse
-  ├─ CHUNKING：TextChunker.chunk（默认 600 字符、80 重叠）
-  ├─ EMBEDDING：EmbeddingService.embedAll（批量，Provider 内部有限重试）
-  ├─ INDEXING：ChunkStoreService.replaceChunks（MySQL，同事务）→ 删除旧 ES chunk → EsChunkIndexer.indexChunks
-  └─ 成功：IngestLifecycleService.completeSuccess → 文档 READY、任务 SUCCESS、chunk_count 更新
-       失败：cleanupIndex（尝试删除该文档 ES chunk）→ markFailed（任务/文档 FAILED、清理 MySQL chunk 行、写入截断后的 error_message）
-```
+1. `POST /api/v1/auth/register`：校验用户名（3–32 位字母/数字/下划线）与密码（8–64 位），BCrypt 存储，返回 `id/username/createdAt`。
+2. `POST /api/v1/auth/login`：校验密码，签发 HS256 JWT（`sub=username`，密钥来自 `JWT_SECRET`，至少 32 字节；有效期 `JWT_EXPIRE_MINUTES`，默认 1440 分钟）。
+3. 后续请求携带 `Authorization: Bearer <token>`：`JwtAuthenticationFilter` 解析并重新从数据库加载用户（被禁用/删除的用户不会继续通过）；token 无效/过期时清空上下文，不写响应，由受保护接口的 `AuthenticationEntryPoint` 统一返回 `4010 未登录或 token 已失效`。
+4. Spring Security 无状态（无 session）、关闭 CSRF/表单登录/HTTP Basic；公开路径：`/api/v1/auth/register`、`/api/v1/auth/login`，以及仅 GET 的 `/actuator/health`、`/actuator/info`、`/v3/api-docs/**`、`/swagger-ui/**`、`/swagger-ui.html`、`/doc.html`、`/knife4j/**`、`/webjars/**`、`/favicon.ico`。
+5. 授权异常：`AccessDeniedHandler` 返回 `4030 无权限访问该资源`；未认证返回 `4010`。
 
-- **幂等**：消息可能重复投递。`claim` 条件更新保证同一任务只有一个消费者从 PENDING 进入 PROCESSING；重复消息直接跳过。消费侧再结合 `kb_chunk` 的 `(document_id, chunk_index)` 唯一索引与“先替换、后索引”，避免重复数据。
-- **失败不自动重试**：处理管道内的异常统一捕获并置 FAILED；要重试由用户调用 `POST /api/v1/documents/{documentId}/reindex` 创建新任务。Embedding Provider 内部对网络/429/5xx 有有限重试（默认 2 次）。
-- **不进入 DLQ 的常见原因**：Spring AMQP 默认 AUTO ack、`default-requeue-rejected=false`；`IngestProcessor` 自己捕获业务/处理异常，因此正常处理失败落在 FAILED 状态，而不是 DLQ。DLQ 主要留给消息转换/监听器层面未捕获的异常；当前没有 DLQ 重放控制台。
-- **消息生产者确认**：`publish` 使用 `CorrelationData` 等待 publisher confirm（默认 5 秒）；检查 mandatory return。任何失败只返回 false 并记录日志，由恢复调度补发。
-- **traceId**：`IngestMessage` 携带 HTTP 请求的 traceId；消费者将其写入 MDC 并在处理后清理，因此消费日志与请求日志可以关联。恢复调度发出的消息使用 `recovery-{taskId}`。
+### 6.2 权限模型
 
-### 4.6 恢复调度与发布补偿（Day 2）
+权限分三层，错误码语义严格区分「不存在」（`4040`）与「存在但无权」（`4030`），避免资源存在性泄露的取舍见第 7 节：
 
-`IngestRecoveryScheduler` 使用 `@Scheduled(fixedDelay = initialDelay = app.ingest.recovery-interval-ms)`，默认每 60 秒执行：
+| 场景 | 方法 | 规则 | 失败 |
+| --- | --- | --- | --- |
+| 知识库详情、文档列表/详情 | `requireReadable(kbId, userId)` | `PUBLIC` 任意登录用户可读；`PRIVATE` 仅所有者可读；私有非所有者按「不存在」处理（防枚举） | 不存在 `4040 知识库不存在`；私有非所有者 `4040 知识库不存在` |
+| 检索（`POST /retrieval`）、创建/列出会话、提问的检索阶段（`retrieveForChat`） | `requireReadableForRetrieval(kbId, userId)` | 可读判断同上，但检索/会话入口对私有库非所有者明确返回无权 | 不存在 `4040 知识库不存在`；私有非所有者 `4030 无权限访问该知识库` |
+| 知识库修改/删除、上传文档、重建/删除文档、查看分块 | `requireOwned(kbId, userId)` | 仅所有者；`PUBLIC` 库也仅所有者可写 | 不存在 `4040 知识库不存在`；私有非所有者 `4040 知识库不存在`；公开非所有者 `4030 只有知识库所有者可以执行该操作` |
+| 文档定位（详情/分块/重建/删除） | `requireDocument(documentId, allowDeleting)` | 按文档 ID 查出文档后，再按文档所属知识库做上述鉴权；不存在或已 `DELETED` → `4040 文档不存在`；`DELETING` 且未允许 → `4090 文档正在删除` | 见左；跨库访问按所属知识库可见性得到 `4040` 或 `4030` |
+| 会话读取/提问 | `ChatSessionService.requireOwned(sessionId, userId)` | 仅会话所有者 | 不存在 `4040 会话不存在`；他人会话 `4030 无权限访问该会话` |
+| 提问时 | `ChatService.requireAskable`（控制器同步阶段）→ `requireOwned`（服务层）→ `retrieveForChat`（检索前） | `requireAskable` 只校验会话归属；知识库可读性在 `retrieveForChat` 内按 `requireReadableForRetrieval` 复检。因此：他人会话在流建立前即返回 `4030`（JSON）；会话合法但知识库已不可读时，`USER` 消息已落库，随后返回 `4030`/`4040`（SSE 下为 `error` 事件） | 会话 `4040`/`4030`；知识库 `4040`/`4030` |
 
-1. **PENDING 补发**：选取 `status=PENDING` 且 `updated_at` 早于 `publish-retry-delay-seconds`（默认 60 秒）的任务（按 id 升序、每批最多 50 个）。
-   - 文档不存在/正在删除/已删除 → `markFailed`（“文档不存在或已删除，取消入库”）。
-   - `publish_attempts >= max_attempts` → `markFailed`（“入库消息重新发布达到最大尝试次数”）。
-   - 否则 `publish_attempts+1` 后重新发送消息；发送成功则 touch 更新 `updated_at`。
-2. **卡住 PROCESSING 回收**：选取 `status=PROCESSING` 且 `started_at` 超过 `processing-timeout-seconds`（默认 600 秒）的任务。
-   - `attempt >= max_attempts` → `markFailed`（“入库任务处理超时且达到最大尝试次数”）。
-   - 否则把任务重置为 PENDING（错误信息“入库处理超时，重新进入队列”）；文档已删除则 `failPending`，否则重新发布消息。
+### 6.3 上传与事务边界
 
-> `attempt` 表示消费者认领次数（每次 claim 加 1），`publish_attempts` 是 V2 新增的恢复调度补发次数；两者不是同一计数。当前两类重试都复用 `max_attempts` 作为上限（默认 3）。
+1. `POST /api/v1/knowledge-bases/{kbId}/documents`（multipart，`file` 字段）：`requireOwned` → 校验空文件/大小/文件名长度/扩展名 → 落盘 → 计算 SHA-256 → 插入 `kb_document`（`PENDING`）与 `kb_ingest_task`（`PENDING`，`max_attempts=3`）→ 返回 `documentId/taskId/fileName/status`。
+2. 事务提交后发布 RabbitMQ 消息：`TransactionSynchronizationManager.registerSynchronization(afterCommit)` → `RabbitTemplate` 发送（`convertAndSend`），发布确认超时 `INGEST_PUBLISH_TIMEOUT_SECONDS`（默认 5s）；发布成功/超时/异常都**不撤销已有数据库记录**，由恢复调度兜底重发。
+3. 发布失败只记录日志并保持 `PENDING`；恢复调度在 `INGEST_PUBLISH_RETRY_DELAY_SECONDS`（默认 60s）后重发，`publish_attempts` 达 `max_attempts`（3）时置任务 `FAILED`、文档 `FAILED`。
+4. 不做内容去重：相同文件可重复上传，各自独立入库；SHA-256 仅用于后续排查。
 
-### 4.7 文档维护 API（Day 2）
+### 6.4 异步入库流水线
 
-- **`GET /api/v1/documents/{documentId}`**：可读用户可看；文档状态 `FAILED` 时返回错误信息；DELETED 视为不存在（4040），DELETING 返回 4090。
-- **`GET /api/v1/documents/{documentId}/chunks?page=1&size=20`**：仅所有者可读；按 `chunkIndex` 升序分页返回 `ChunkVO`（id、chunkIndex、content、tokenCount、sectionPath、pageNo、createdAt）。不存在或 DELETED → 4040；代码对 DELETING 文档允许读取（`requireDocument(..., true)`），正常提交后该状态很快变为 DELETED。
-- **`POST /api/v1/documents/{documentId}/reindex`**：仅所有者；仅 READY/FAILED 状态允许，其他状态（PENDING/处理中/DELETING/DELETED）返回 4090。删除旧 chunk 行、创建新任务并返回 PENDING；旧 ES 数据由新任务在索引前清理。是失败后的手动重试入口。
-- **`DELETE /api/v1/documents/{documentId}`**：仅所有者；允许 PENDING/READY/FAILED 状态，标记 DELETING，调用 ES 按文档删除，删除 chunk 行与任务行，markDeleted，事务提交后删除本地文件。ES 删除失败时抛 6002 并回滚数据库事务，文件保留。
-- 状态转换都以 SQL 条件更新保证并发安全；`retryCount` 取最近一次任务 `attempt`（首次成功为 1），重索引后任务 attempt 重新从 0 开始。
+消费端 `IngestMessageConsumer` 监听 `rag.ingest.queue`（Spring AMQP 默认 AUTO ACK）；业务处理在 `IngestProcessor` 中同步完成：
 
-### 4.8 解析、切块与 Embedding
+1. 收到 `IngestMessage(taskId, documentId, kbId, attempt, traceId)`（`traceId` 随消息传播：正常发布时为请求 TraceId，恢复重发时为 `recovery-{taskId}`；消费端放入 MDC，结束时恢复）；先 `claim(taskId)`：`UPDATE kb_ingest_task SET status='PROCESSING', attempt=attempt+1, started_at=now() WHERE id=? AND status='PENDING' AND attempt < max_attempts`。更新 0 行说明重复消息/已处理/超限 → 记录日志后直接返回忽略（幂等）。
+2. 载入文档，检查非 `DELETING`/已删除（`4040 文档不存在或已删除`），且知识库一致（`4090 统计任务与文档所属知识库不一致`）；失败被 `IngestProcessor` 捕获并落入 `markFailed`。
+3. 阶段推进（`stage` 字段）：`PARSING` → `CHUNKING` → `EMBEDDING` → `INDEXING`；每步 `markStage` 以 CAS 更新（0 行 → `4090 文档状态已变化，停止入库`）；同时把文档置 `PROCESSING`。
+4. `PARSING`：`DocumentParser` 用 Tika 解析（Markdown/TXT 直接读文本，PDF 用 PDFBox 逐页提取，DOCX 用 Tika）；无文本 → `6002 未能从文档中提取文本`。Markdown 会去除 BOM（Day 2 修复）。
+5. `CHUNKING`：`TextChunker` 按 600 字 / 80 字重叠切块，保留标题路径 `sectionPath` 与 PDF 页码 `pageNo`，估算 `tokenCount`；空结果 → `6002 文档切块结果为空`。
+6. `EMBEDDING`：`EmbeddingService` 批量（16）向量化，失败重试 2 次（`EMBEDDING_MAX_RETRIES`）；最终失败抛 `ModelProviderException`，在入库链路映射为 `6002`。
+7. `INDEXING`：`ChunkStoreService.replaceChunks` 在事务内整文档替换 `kb_chunk`；随后 `EsChunkIndexer.deleteByDocument(documentId)` + `indexChunks(document, chunks, vectors)`（单次 bulk，`refresh=true`）。
+8. 成功：`completeSuccess(documentId)` → 文档 `READY`、`chunk_count` 更新、`indexed_at` 写入、清空 `error_message`；任务 `SUCCESS`。`retry_count` 不因成功重置（保留重试历史，用于排查）。
+9. 失败：清理 ES 残留（尽力而为），`markFailed` 将文档置 `FAILED`、`error_message = "文档入库失败: " + 原因`、任务 `FAILED`；**消费端不自动重试**，重试由用户调用重建或恢复调度（针对超时/PENDING）驱动。
+10. ACK 策略：**AUTO ACK**（`@RabbitListener` 方法正常返回即确认；代码中没有 `basicAck`/`basicNack`/`basicReject`）。业务失败已在 `IngestProcessor` 内捕获并置 `FAILED`，消息仍被正常确认，**不触发重试、不进死信队列**；只有消息转换或监听器抛出未处理异常时才由 Spring AMQP 拒绝，并按 `default-requeue-rejected: false` 路由到 DLQ（`rag.ingest.dlq`），不自动重放，需人工排查。
 
-- **解析**：`DocumentParser` 按 `fileExt` 分发：
-  - Markdown：按标题层级维护 `sectionPath`，忽略 fenced code 内的 `#`，解析前去掉 UTF-8 BOM；
-  - PDF：PDFBox 按页抽取文本，`pageNo` 从 1 开始；
-  - DOCX：Tika 抽取文本；
-  - TXT：按段落/换行切分，清理 BOM。
-  - 不包含 OCR、表格结构还原、图片理解或复杂版面分析；提取为空时失败。
-- **切块**：`TextChunker` 默认 600 字符、80 字符重叠；在每个 ParsedBlock 内切块，尽量在边界截断；`tokenCount` 为估算值（CJK 约 1 字符/token，其他约 4 字符/token），并非特定模型的精确 tokenizer。
-- **Embedding**：
-  - `EmbeddingProvider` 抽象；`MockEmbeddingProvider` 无网络、确定性向量，维度 `EMBEDDING_DIM`（默认 1024），支持 `EMBEDDING_MOCK_FAILURE_COUNT` 模拟失败；
-  - `OpenAiEmbeddingProvider` 调用 OpenAI 兼容 `/embeddings`，带超时；
-  - `EmbeddingService` 按批（默认 16）调用，网络/429/5xx 等可重试异常最多重试 `EMBEDDING_MAX_RETRIES`（默认 2）次并退避。
-  - 当前验收使用 Mock；未用真实 Key 做端到端验收。
+> 失败清理是「尽力而为」：若 ES 删除本身失败，只记录日志；残留数据因检索按 `READY` 文档集合过滤而不会被检索到，但会在重建时被 `_delete_by_query` 覆盖。DLQ 消息不带重放工具，恢复调度只扫描数据库中的 `PENDING` / 超时 `PROCESSING` 任务。
 
-### 4.9 Elasticsearch 索引（Day 2）
+### 6.5 幂等、重试与恢复
 
-- 单索引 `kb_chunks`（名称可由 `ES_INDEX` 覆盖），首次入库时按需创建。
-- Mapping：`dynamic=false`；字段包括 `chunkId`(long)、`kbId`(long)、`documentId`(long)、`chunkIndex`(integer)、`documentName`(text, cjk)、`content`(text, cjk)、`contentEmbedding`(dense_vector, dims=配置维度, index=true, similarity=cosine)、`sectionPath`(keyword)、`pageNo`(integer)、`tokenCount`(integer)。
-- 文档 `_id` 为 `documentId:chunkIndex`；bulk 使用 `refresh=true`，请求体以 UTF-8 字节发送；删除使用 `documentId` 的 term 查询，`_delete_by_query?refresh=true&conflicts=proceed`。
-- Day 2 **只写索引/删除索引**，没有检索查询、别名或重建策略；检索与 BM25/kNN/RRF 属 Day 3。
+| 机制 | 实现 | 边界 |
+| --- | --- | --- |
+| 消费幂等 | `claim` 状态 CAS（`PENDING` → `PROCESSING`，`attempt < max_attempts`） | 重复投递、已成功/已失败任务被忽略 |
+| 阶段 CAS | `markStage` / 文档状态更新检查影响行数 | 任务/文档状态被并发改动时返回 `4090` 停止入库 |
+| 发布恢复 | `IngestRecoveryScheduler.recoverPending`：`PENDING` 且 `updated_at < now - publish_retry_delay`，批量 50 | 重新发布前 `publish_attempts` 自增；达 `max_attempts` 置失败 |
+| 处理超时恢复 | `recoverStaleProcessing`：`PROCESSING` 且 `started_at < now - processing_timeout`（默认 600s） | `attempt >= max_attempts` 直接 `markFailed`（`入库任务处理超时且达到最大尝试次数`）；否则 `resetStaleProcessing` 重置为 `PENDING` 后重发 |
+| 自动重试上限 | `max_attempts=3` 在创建任务时写入（首次 + 2 次重试）；无环境变量 | 消费端**不**在异常时自动重试，只依赖恢复调度和重建 |
+| 重建（Reindex） | `POST /documents/{documentId}/reindex`：`requireDocument` + `requireOwned`；`prepareReindex` 仅允许 `READY` / `FAILED` → `PENDING`（其余状态 `4090 当前文档状态不允许重建索引`）；删除 MySQL 旧分块，创建新入库任务，事务提交后发新消息 | 不直接删除 ES 旧数据：重建期间文档为 `PENDING`，检索按 `READY` 过滤不会命中；新任务 `INDEXING` 阶段先 `deleteByDocument` 再写入；不改变 `max_attempts` |
+| 删除 | `DELETE /documents/{documentId}`：`markDeleting` CAS 将 `PENDING`/`READY`/`FAILED` → `DELETING`（否则 `4090 当前文档状态不允许删除`）→ 同步删除 ES 数据 → 删除 MySQL 分块与入库任务 → `markDeleted` → 事务提交后删除本地文件 | ES 删除失败抛 `6002` 并回滚 DB 事务（状态不会停留在 `DELETING`，但 ES 可能已部分删除）；删除过程中检索按 `READY` 过滤不会命中 |
 
-### 4.10 统一响应、异常与追踪
+### 6.6 解析与切块
 
-- 所有 API 返回 `Result<T>`（`code/message/data/traceId`）；业务错误不依赖 HTTP 状态码，统一 HTTP 200，由 `ErrorCode` 表达。
-- `GlobalExceptionHandler` 覆盖：`BizException`、参数校验（4001）、JSON/类型/缺参/方法/Content-Type（4001）、缺 multipart 字段（4001）、上传超限/Multipart 解析失败（6001）、数据库唯一约束（4090）、未知异常（5000，记录堆栈仅服务端）。
-- `TraceIdFilter`：`X-Trace-Id` 需匹配 `[A-Za-z0-9_-]{8,64}`，否则生成 32 位十六进制 UUID；写入 MDC 与响应头，finally 清理；日志 pattern 使用 `%X{traceId}`。
-- Day 2：traceId 经 `IngestMessage` 传给 RabbitMQ 消费者，消费者设置 MDC；恢复调度使用 `recovery-{taskId}`；不再返回 HTTP 线程之外的完整链路保证（LLM/SSE 等 Day 4 后继续扩展）。
-- 业务错误码包括 `4001/4010/4030/4040/4090/5000/6001/6002/6003/6004/4290`；当前 6002 用于文档处理/ES 同步删除失败，6003/6004/4290 为预留或后续模型/检索/限流错误。
+- 支持格式：`.md` / `.txt` / `.pdf` / `.docx`（上传扩展名白名单与解析器均按扩展名分派；不支持返回 `6001`）。
+- 解析块：`DocumentParser` 返回带 `sectionPath`、`pageNo` 的文本段；Markdown 标题层级生成 `sectionPath`（如 `# 标题 > ## 小节`）；PDF 逐页。
+- 切块：`TextChunker` 在解析块内按 600 字窗口、80 字重叠切分，超长段落继续切；保留所属段的标题路径与页码；`tokenCount` 以启发式估算（非真实 tokenizer）。
+- 已知限制：中文按字符切分、无语义边界；表格/代码块可能被截断；超长 Markdown 标题路径只保留层级文本；OCR 未支持（扫描版 PDF 无文本会失败）。
 
-### 4.11 安全配置
+### 6.7 检索与 Rerank
 
-- 无状态（`SessionCreationPolicy.STATELESS`），关闭 CSRF、httpBasic、formLogin、logout；`OPTIONS /**` 放行。
-- 公开路径：`/api/v1/auth/register`、`/api/v1/auth/login`、`/actuator/health`、`/actuator/info`、OpenAPI/Swagger/Knife4j 文档与静态资源、`/favicon.ico`；其余需要认证。
-- `JwtAuthenticationFilter` 在 `UsernamePasswordAuthenticationFilter` 前执行；安全错误由 `SecurityResponseWriter` 写 HTTP 200 JSON（4010/4030）。
-- 当前普通用户只有 `ROLE_USER`；无管理员角色、RBAC、团队空间或租户隔离。
+`POST /api/v1/knowledge-bases/{kbId}/retrieval`：
 
-## 5. 数据模型
+1. 鉴权与参数校验（`@Valid`：`query` 非空且 ≤2000 字；`topK` 1–20；`mode` 枚举；`rerank` 可空）；`topK` 默认 `TOP_K`（5），超过 20 返回 `4001`。
+2. 权限：`requireReadableForRetrieval(kbId, userId)`；私有非所有者 `4030`、不存在 `4040`。
+3. 取 `READY` 文档 ID 集合：按 `kbId` 查询 `kb_document where status='READY'`；为空时**不调用 Embedding**，返回空 `hits`（`mode` 原样、`latencyMs` 为实际耗时），这是 `grounded=false` 的来源之一。
+4. 查询向量化：`EmbeddingService.embedAll(List.of(query))`；失败（重试后）→ `6003`（`MODEL_PROVIDER_ERROR`，非入库链路的 `6002`）。
+5. 召回：`EsRetrievalQueryBuilder` 构造两类查询并交给 `EsChunkSearcher`：
+   - BM25：`match content`（`cjk` 分析器）+ `term kbId` + `terms documentId`（READY 集合）；
+   - kNN：`contentEmbedding` 的 `knn` 查询，`k = candidateSize`、`num_candidates = min(10000, max(100, candidateSize*5))`，同样带 `kbId`/`documentId` 过滤；
+   - 两路候选数 `candidateSize = max(topK, 20)`（`RETRIEVAL_CANDIDATE_SIZE` 默认 20），即默认各取 20。
+6. 融合：`RrfFusion` 在应用层做 RRF：`score = Σ 1/(k + rank)`，`k=60`（`RETRIEVAL_RRF_K`）；按名次而非原始分融合，每路内部按 `_id` 去重（同一 `_id` 只占一个名次），跨路以同一 `_id` 合并分数；按 `score` 降序取 `candidateSize` 条。同分时依赖 `List.sort` 稳定性，保持合并插入顺序（向量命中在前、仅 BM25 命中在后），没有额外的 `chunkId` 排序键。
+7. `mode` 与 `grounded` 语义（`grounded` 只用于对话拒答与对话是否 rerank，**不剔除** HTTP 检索命中）：
+   - `HYBRID`（默认）：BM25 + kNN 两路融合；`grounded = !candidates.isEmpty() && (!bm25Hits.isEmpty() || topVectorScore >= RETRIEVAL_MIN_VECTOR_SCORE)`；若仅 BM25 命中，向量阈值不参与判定。
+   - `VECTOR`：仅 kNN 一路，按向量分降序；**不做阈值过滤**，仍返回 topK 条命中；`grounded = !candidates.isEmpty() && topVectorScore >= RETRIEVAL_MIN_VECTOR_SCORE`（默认 0.75，ES 返回的 `(1+cosine)/2` 口径）。低于阈值时 HTTP 检索仍返回命中；对话同样用该阈值判定 `grounded`（对话固定 HYBRID，仅当 BM25 也无命中时才因低于阈值拒答）。
+   - 接口没有纯 BM25 模式：`RetrievalMode` 枚举仅 `VECTOR` / `HYBRID`；`BM25` 只作为 `HYBRID` 内部的文本召回路径。
+8. 可选 Rerank：`rerank` 请求字段为空时跟随 `RERANK_ENABLED`；`rerank=true` 且 `RERANK_ENABLED=false` → `6003 Rerank 服务未启用`。实际调用条件：`rerank && !candidates.isEmpty() && (!forChat || grounded)`——HTTP 检索（`POST /retrieval`）启用即调用；对话检索仅在 `grounded=true` 时调用。`HttpRerankClient` 以**全部候选**的 `content` 请求 `POST {baseUrl}/rerank`（Cohere/Jina 风格 `results[{index, relevance_score}]`，`top_n = min(topK, 候选数)`）；用 rerank 分数覆盖 `score`、按分数降序并截断 `topK`。客户端失败/异常 → `6003 Rerank 服务调用失败`；空结果或无有效 index → `6003 Rerank 服务未返回有效结果`；不静默降级。**该客户端未对真实 Rerank 服务验证**。
+9. 参数校验失败 `4001`（如 `topK 必须在 1 到 20 之间`、`query 不能为空`）；ES 查询异常 `6004`（`检索索引查询失败` / `检索索引连接失败` / `检索请求或响应解析失败`）；Embedding / Rerank 异常 `6003`；响应 `query/mode/latencyMs/hits`，命中字段：`refNo`（1 起，按最终顺序）、`chunkId`（`documentId:chunkIndex` 字符串）、`documentId`、`documentName`、`chunkIndex`、`sectionPath`、`pageNo`、`content`、`score`。
+10. 检索不写 `kb_retrieval_log`；无缓存、无限流；`score` 口径随模式变化（RRF 分 / rerank 分 / 向量相似度），**不是**跨模式可比的概率。
+11. `RetrievalService.retrieveForChat` 复用同一检索（`mode=HYBRID`、`topK` 由对话配置校验，`rerank` 默认跟随配置、仅 `grounded` 时执行）；`RetrievalOutcome` 携带完整 `response`（含 `hits`）、`grounded`、`topVectorScore`、`bm25HitCount`；`ChatService.hasEvidence` 判定 `grounded && hits 非空`，不满足即拒答。
 
-- Flyway：`V1__init.sql` 创建 8 张表；`V2__ingest_publish_attempts.sql` 为 `kb_ingest_task` 增加 `publish_attempts INT NOT NULL DEFAULT 0`。
-- 实际写入：`kb_user`、`kb_knowledge_base`、`kb_document`、`kb_ingest_task`、`kb_chunk` 五张表；`kb_chat_session`、`kb_chat_message`、`kb_retrieval_log` 仍为 Day 3–5 预留。
-- 无物理外键；主键 `BIGINT AUTO_INCREMENT`；时间 `DATETIME(6)`；枚举以 `VARCHAR` 保存枚举名。
-- 文档状态：`PENDING → PARSING → CHUNKING → EMBEDDING → INDEXING → READY/FAILED`；删除：`DELETING → DELETED`。任务状态：`PENDING → PROCESSING → SUCCESS/FAILED`。
-- `kb_chunk` 以 `(document_id, chunk_index)` 唯一约束支撑幂等；`kb_ingest_task` 没有 `document_id` 唯一约束（一次上传一个任务，重索引/重试会产生多个任务，消费者按任务状态显式处理）。
-- 文档 `retry_count` 记录最近任务 attempt；`chunk_count`、`error_message`、`indexed_at` 由 Day 2 流程写入；删除是逻辑删除（`DELETED`），同时清理 ES、chunk 行和任务行。
-- 详见 [data-model.md](data-model.md)。
+### 6.8 对话、SSE 与引用
 
-## 6. 设计取舍
+接口（完整字段见 `docs/api.md`）：
 
-| 决策 | 理由 | 代价/边界 |
-|---|---|---|
-| RabbitMQ 异步 + 至少一次投递 | 上传接口快速返回、削峰；使用 confirm/return、CAS、幂等 | 非 exactly-once；没有 Outbox；Redis 未使用 |
-| 文档级处理失败手动重索引 | 业务失败多为确定性失败（空文本、解析错误等），避免无效自动重试 | 用户需要调用 reindex；恢复调度的自动重试只覆盖发布/卡住任务 |
-| 消息成功后不自动删除任务 | 保留任务历史用于排查/重索引证据 | 没有任务进度查询 API，数据会增长 |
-| 单索引 + cjk + dense_vector | 为 Day 3 的 BM25/kNN/RRF 打基础，避免引入独立向量库 | Day 2 尚无检索；标准 cjk 分词效果未评测 |
-| Mock Embedding 默认 | 本地开发不依赖外部 Key、可重复验收 | 向量无语义质量，真实模型未做端到端验收 |
-| ES 删除在数据库删除事务内 | 实现简单，删除接口同步返回 | OS/ES 删除失败会导致事务回滚，提交失败后 ES 无法回滚；文件删除在提交后可能失败留下孤儿文件 |
-| 文件先落盘再写库 | 实现简单，便于本地开发 | 非分布式事务，崩溃窗口依赖清理补偿 |
-| HTTP 200 + 业务 code | 前后端/测试统一处理 | 不符合纯 REST；监控需依据 code |
-| JWT 每请求查库 | 禁用用户立即生效 | 每次认证多一次 DB 查询；无 refresh token/黑名单 |
-| 无物理外键 | 便于测试和后续扩展 | 数据完整性依赖应用层/验收 |
-| 不使用 RAGFlow/LightRAG 代码 | 体现自研与可解释性 | 功能覆盖远少于平台；只学习思想 |
+- `POST /api/v1/knowledge-bases/{kbId}/chat-sessions`（`{title?}`；默认 `新对话`；≤255；trim 后为空回落默认）→ 会话；
+- `GET /api/v1/knowledge-bases/{kbId}/chat-sessions`（当前用户在该知识库下的会话，按 `updated_at` 倒序、`id` 倒序，分页；成功回答 / 拒答会 `touch` 刷新 `updated_at`）；
+- `GET /api/v1/chat-sessions/{sessionId}/messages?page&size`（会话消息，按 `id` 升序；`size` 1–100）；
+- `POST /api/v1/chat-sessions/{sessionId}/messages`（`{question, topK?}`；**默认 SSE**；`?stream=false` 返回 `Result<ChatAskResponse>` JSON；`?stream=true` 显式 SSE）。
 
-## 7. 测试与验证（Day 1–Day 2）
+**一次提问的流水线（`ChatService.askStream`，同步与 SSE 共用）：**
 
-- **单元测试**：46 个，11 个测试类，全部通过（JUnit 5/Mockito；无 Spring 容器）。覆盖：JWT、过滤器、AuthService、KnowledgeBaseService、LocalFileStorage、DocumentService（含重索引/删除）、DocumentParser、TextChunker、EmbeddingService、IngestProcessor、IngestRecoveryScheduler。  
-  测试基础设施：`src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker` 设为 `mock-maker-subclass`，避免 Windows/JDK 17 下 inline mock maker self-attach 失败。
-- **Day 2 端到端验收**：`scripts/day2-acceptance-test.py` 35 项全部通过（真实 HTTP、RabbitMQ、Elasticsearch 与 MySQL 状态；含 BOM Markdown、PDF、失败后重索引、重复消息幂等、删除清理与非所有者权限）。`Day 2 acceptance: passed=35 failed=0`。
-- **Day 1 回归**：`scripts/day1-acceptance-test.py` 已改为轮询异步入库状态；HTTP-only 模式 24 项通过（`--skip-db-check`）。完整模式还会校验 MySQL 行与磁盘文件；本开发沙箱 Docker CLI named pipe 权限不足，未能执行 DB 检查。
-- **修复记录**：Markdown BOM 导致首标题丢失；ES bulk 默认 String 编码导致中文按 ISO-8859-1 发送、批量失败/乱码；恢复调度缺少发布次数上限（新增 V2 `publish_attempts`）。
-- 详细报告：[day1-report.md](day1-report.md)、[day2-report.md](day2-report.md)。
+1. 控制器同步阶段（流未建立）：认证（`4010`）、`requireAskable`（**仅校验会话归属**：会话不存在 → `4040 会话不存在`；非本人 → `4030 无权限访问该会话`）、请求体 Bean Validation（`@Valid`：`question` 非空且 ≤2000、`topK` 1–20，失败 `4001` 统一 JSON，即使 `Accept: text/event-stream`）。消息 / 提问的归属只校验会话所有者；知识库可读性在创建 / 列出会话时校验（`requireReadableForRetrieval`：不存在 `4040`、私有库非所有者 `4030`），提问时还会在检索阶段（`USER` 消息保存之后）由 `retrieveForChat` 再次校验：知识库被删除 → `4040`，转为私有且提问者非所有者 → `4030`，SSE 下发 `error` 事件、保留 `USER`、不写 `ASSISTANT`。
+2. 服务阶段：`requireOwned(sessionId, userId)` 再次校验 → 题目 trim / 长度（≤2000，空白 `4001`）、`topK` 范围校验（1–20，`4001`；与 Bean Validation 双重校验，服务层兜底）。
+3. 读取历史：**在保存本轮用户消息之前**读取 `selectRecentSuccessful`（`WHERE session_id=? AND status='SUCCESS' ORDER BY id DESC LIMIT ?`，取最近 `rounds*2+4` 条成功消息，`USER`/`ASSISTANT` 都取），倒序成时间正序后交由 `ChatPromptBuilder.buildHistory`：只配对完整的 `USER→ASSISTANT` 轮次，忽略未配对消息（如失败轮次残留的 `USER`），取最近 `LLM_HISTORY_ROUNDS`（3）轮，且估算 token 不超过 `LLM_HISTORY_MAX_TOKENS`（800），超出时丢弃最旧完整轮。
+4. 先保存本轮 `USER` 消息（`status=SUCCESS`，`citations=[]`、token/model 为空）——保证即使用户之后看到失败，问题也已被记录。
+5. 检索：`retrievalService.retrieveForChat(kbId, userId, question, topK)`。
+6. 无依据判断：`hasEvidence` 不成立（`grounded=false` 或 `hits` 为空；对话固定用 `HYBRID`：无命中，或 BM25 无命中且 kNN 最高分低于 `RETRIEVAL_MIN_VECTOR_SCORE`；HTTP `VECTOR` 模式下低于阈值的命中仍会返回，但该阈值只影响 `grounded`，对话不使用 `VECTOR` 模式）→ **不调用 LLM**，使用固定拒答文案 `CHAT_REFUSAL_TEXT`（默认 `知识库中没有足够依据`）；保存 `ASSISTANT` 消息（`citations=[]`、`prompt_tokens=0`、`completion_tokens=0`、`model=null`、`latency_ms` 实测）；SSE 下依次发 `delta`、`citations(空)`、`done`；同步模式返回同样结果的 JSON。
+7. 有依据：`ChatPromptBuilder` 构造 system prompt（要求仅依据给定资料回答，并用 `[n]` 标注来源）+ 历史 + 当前问题 + 来源列表（按 `refNo` 编号，包含 `content`、`documentName`、`sectionPath`、`pageNo`）；`resolveClient(provider)` 选择 Mock 或 OpenAI 兼容流式客户端。
+8. 流式输出：每个 `delta` 立即推给 SSE 并累积；`AtomicChatStreamControl` 被取消（客户端断开、SSE 超时/错误）时停止上游读取（取消回调/中断），不发送 `error` 事件，直接结束（已产生的内容不落库，`USER` 消息保留）。
+9. 完成：校验最终回答非空（否则 `6003 模型服务未返回内容`）；`CitationParser` 解析所有 `[n]`，仅保留 `1 ≤ n ≤ hits.size()` 的引用，按首次出现去重并保序；保存 `ASSISTANT` 消息（`content`、`citations`、`prompt_tokens`、`completion_tokens`、`model`、`latency_ms`）；SSE 依次发 `citations`、`done{assistantMessageId, usage, latencyMs}`。
+10. 异常：LLM 失败（`ModelProviderException`，含 Mock `mockFailureCount` 模拟失败；对话链路**不自动重试**）→ `6003`，同步模式返回错误 JSON，SSE 发 `error{code,message,traceId}`；SSE 下 `USER` 消息保留、**不保存** `ASSISTANT` 消息；`BizException` 按自身错误码（如 `4040`/`4030`/`6003`）；未知异常 `5000`；每个 `error` 的 `traceId` 来自请求进入时捕获并传播到对话线程的 TraceId（可能为空串）。
+11. 会话标题：不自动根据首问重命名；保持创建时标题。会话更新时间在提问/拒答持久化时更新。
 
-## 8. 后续规划架构（Day 3+，尚未实现）
+**同步 vs 流式错误边界（Day 4 修复点）：**
 
-以下为 `rag-system-plan.md` 的后续方向，当前代码没有这些实现：
+- 同步阶段错误（认证、会话/知识库权限、`@Valid` 请求体校验）统一返回 `application/json` 的 `Result`，**即使**客户端带 `Accept: text/event-stream` 也是如此（`GlobalExceptionHandler` 显式 `ResponseEntity<Result<Void>>` + `application/json`）。修复前 `Accept: text/event-stream` 的错误请求无法按 JSON 协商写出统一错误体（内容协商失败）。
+- 事件流建立后的错误通过 `error` 事件返回，HTTP 状态仍为 200（SSE 协议限制）；因此客户端必须以事件内容而非 HTTP 状态判断失败。
+- `SseEmitter` 完成后容器会以 `ASYNC` 分派再次进入过滤链；`SecurityConfig` 放行 `DispatcherType.ASYNC` 与 `ERROR`，避免完成时二次 `AccessDeniedException`（Day 4 修复点）。`TraceIdFilter` 是 `OncePerRequestFilter`，不会在 ASYNC 分派重复执行；对话线程在任务开始时把捕获的 traceId 放入 MDC，结束清理。
 
-- **检索（Day 3）**：在 `kb_chunks` 上做 `content` BM25、`contentEmbedding` kNN、RRF 融合，按知识库/文档状态/权限过滤；可选 Rerank；检索 API 与日志表 `kb_retrieval_log`；只检索 READY 文档的 chunk。索引别名/重建、分词效果评测需单独验证。
-- **会话与问答（Day 4）**：`kb_chat_session` / `kb_chat_message`、检索增强、Prompt、非流式 + SSE、引用解析/校验、无充分上下文拒答、多轮历史、`delta/citations/done/error` 事件。
-- **评测（Day 5）**：50–100 题、20–30 份语料；Hit@5、Recall@5、MRR、引用准确率、拒答正确率、答案正确性、P95 延迟/成本；`scripts/eval_rag.py` 与 `docs/evaluation-report.md`。
-- **工程化（Day 6–7）**：限流、Outbox/对账（设计扩展）、可观测性（Micrometer/Prometheus/OTel）、Testcontainers 集成测试、CI、最终文档与 v1.0.0。
-- 模型接入规划：ChatClient / EmbeddingClient / RerankClient 抽象与 Mock/OpenAI-compatible 实现；API Key 只从环境变量读取，测试不依赖真实 LLM。
+**SSE 事件协议**（`SseChatStreamSink`）：事件名 `delta` / `citations` / `done` / `error`；每事件 `data:` 为单行 JSON；序列固定为 `delta`（0..n 次）→ `citations` → `done`；失败时为 `delta*` → `error`（不保证有 `citations`/`done`）。`done.assistantMessageId` 等于已持久化的助手消息 ID；`delta` 拼接结果等于持久化 `content`；`citations` 等于持久化引用。SSE 超时为 `CHAT_SSE_TIMEOUT_MS`（默认 120000ms）；超时触发取消并 `emitter.complete()`，不落库半截回答。
 
-## 9. 已知边界（Day 2）
+**流式线程模型**：控制器在 `chatStreamExecutor`（`core=2, max=8, queue=50`，线程前缀 `chat-stream-`，关闭等待 10s）上执行 `chatService.askStream`；不占用请求线程；`SseEmitter` 超时/错误/完成回调取消 `AtomicChatStreamControl`。队列满时 `execute` 抛 `TaskRejectedException`，当前没有降级处理（由全局异常处理兜底为 `5000`，且流尚未建立），属于已知边界。
 
-- 仍不是完整 RAG：没有检索 API、BM25/kNN/RRF、Rerank、会话、LLM 问答或 SSE；当前只完成文档入库与 ES 索引写入/删除。
-- 真实 Embedding 模型未验收；验收用 Mock；解析只做文本抽取（无 OCR、表格恢复、版面分析）。
-- 处理失败不会自动重试（需 reindex）；没有 Outbox/本地消息表、没有 DLQ 重放界面。
-- 消费使用 AUTO ack；正常业务失败在 `IngestProcessor` 捕获，通常不进入 DLQ。
-- 删除场景的跨存储一致性有窗口：ES 删除在数据库事务内，DB 提交失败不能让 ES 回滚；文件删除在提交后，失败会留下孤儿文件。
-- 文件安全仅扩展名/大小/文件名校验；无 MIME 魔数检测、病毒扫描、内容去重。
-- Redis 仅启动，未被业务使用；无 CI、限流、Prometheus、完整异步链路追踪。
-- 本地验收会留下测试数据；没有清理脚本。
+**历史与上下文边界**：查询按 `status='SUCCESS'` 取最近 `rounds*2+4` 条 `USER`/`ASSISTANT` 消息；`ChatPromptBuilder` 只把完整 `USER→ASSISTANT` 配对为历史轮次，未配对消息（如失败轮次残留的 `USER`）被忽略；拒答消息 `tokens=0` 但 `status=SUCCESS`，会作为有效回答参与后续历史；历史不含 `citations` 原文与检索资料正文；3 轮 / 800 token 为估算值（`TokenEstimator`），不是精确 tokenizer，超出时丢弃最旧完整轮。
 
-## 10. 相关文档
+**模型客户端**：`MockChatClient` 确定性生成：有来源时返回带 `[1]` 的固定回答，无来源时返回拒答文案；支持分片延迟、`mockFailureCount` 前 N 次调用模拟失败、取消；**对话链路没有自动重试**。`OpenAiCompatibleChatClient` 调用 `{baseUrl}/chat/completions` 流式 SSE（`stream=true`），解析 `data:` 增量与 `[DONE]`，支持连接/读取超时、流超时与取消；错误带 retryable 标记，但 `ChatService` 当前不据此自动重试，**未对真实 OpenAI 兼容服务验证**。默认 `LLM_PROVIDER=mock`；`provider` 不是 `mock`/`openai` 时在调用前抛 `6003 不支持的对话 provider`。
 
-- [README](../README.md)：启动、命令、环境、验证记录
-- [API 文档](api.md)：Day 1–Day 2 接口契约与示例
-- [数据模型](data-model.md)：表结构、V2 字段、枚举、索引与 ES 映射
-- [Day 1 验收报告](day1-report.md)：Day 1 历史验收、问题与修复
-- [Day 2 验收报告](day2-report.md)：Day 2 验收、问题与修复、已知限制
-- [学习手册](learning-guide.md)：Day 1–Day 2 学习地图与业务流程
-- [后端基础](backend-fundamentals.md)：基础知识与项目回扣
-- [简历项目素材](resume-project.md)：当前可写与不能写的内容
+### 6.9 错误处理与追踪
+
+- 统一响应 `Result<T>`：`{code, message, data, traceId, timestamp}`；成功 `code=0`；分页 `PageResult<T>`：`{page, size, total, records}`（无 `totalPages`/`list` 字段，以 `docs/api.md` 为准）。
+- 业务错误抛 `BizException(ErrorCode, message)`，`GlobalExceptionHandler` 转为 HTTP 200 + `Result`（错误通过 `code` 区分）；参数/类型/缺失参数等映射 `4001`；上传超限 `6001`；数据冲突 `4090`；未匹配资源 `4040`。
+- 业务错误码全集见 `docs/api.md` 第 2 节。易混淆点：`6002` 用于「文档入库/处理失败」；`6003` 用于「模型/Embedding/Rerank 服务调用失败」（检索、对话、rerank 显式请求）；`6004` 用于「检索查询失败」（ES 查询）；`6005` 文档未就绪、`6010` 未实现。
+- 追踪：入口 `TraceIdFilter` 读取/生成 `X-Trace-Id` 并写入 MDC 与响应头；错误响应 `traceId` 回填；SSE `error` 事件携带请求 traceId；日志 pattern 输出 `[%X{traceId:-}]`。跨线程（对话线程）在任务开始时手工放入 MDC 并清理；入库链路 `IngestMessage` 携带 `traceId`（正常发布为请求 TraceId，恢复重发为 `recovery-{taskId}`），`IngestMessageConsumer` 在消费线程恢复 MDC 后调用 `IngestProcessor`，finally 还原；`TraceIdFilter` 不覆盖 MQ 线程。
+- 日志：`log.info` 记录关键动作（上传、发布、认领、阶段、完成/失败、检索、对话完成/拒答、SSE 断开），异常按级别记录；未接入 Micrometer/Prometheus 指标（Actuator 仅健康检查/信息）。
+
+### 6.10 安全与信任边界
+
+- 已做：JWT 鉴权、`BCrypt` 密码、资源级权限（知识库可见性、会话归属、文档归属）、请求体校验、上传扩展名/大小限制、检索只取 `READY` 文档、引用只保留有效 `refNo`、错误信息不泄露堆栈（`5000` 泛化），`traceId` 不直接暴露内部路径。
+- 未做 / 边界：
+  - 无速率限制、无登录失败锁定、无验证码；JWT 无刷新/吊销机制（改密码后旧 token 仍可用至过期）；过滤器每次请求重新查库并要求用户 `enabled`（`UserStatus.ACTIVE`），因此禁用用户的旧 token 会被拒绝（`4010`）；
+  - 无内容安全审核、无 Prompt 注入防护（仅靠 system prompt 约束；库内恶意文本可能诱导模型偏离，引用校验只能保证 `[n]` 合法，不能保证答案事实正确）；
+  - 文件解析未做病毒扫描/沙箱；Tika 解析不可信文档存在资源消耗风险（无解析超时/大小硬限制）；
+  - 无审计日志、无多租户隔离、无 HTTPS 终端配置（由部署层负责）；
+  - 上传文件通过受保护接口读取，但本地存储目录未做权限隔离；默认 `JWT_SECRET` 为占位值，上线必须替换；
+  - `Rerank` / `Embedding` / `LLM` 的 `baseUrl` 由配置控制，未做 SSRF 白名单（管理员可配任意地址；不面向不可信用户配置）。
+
+## 7. 关键设计取舍
+
+| 决策 | 当前选择 | 理由 | 代价 / 边界 |
+| --- | --- | --- | --- |
+| 入库同步 vs 异步 | RabbitMQ + DB 任务表；上传只落库+发消息 | 解析/向量化耗时且易失败，异步解耦并支持状态查询/重试 | 最终一致；需要恢复调度；单消费者串行，吞吐有限 |
+| 任务可靠性 | 数据库状态 CAS + 恢复扫描 + RabbitMQ AUTO ACK + 发布确认 + DLX/DLQ | 不引入额外调度框架；重复消息可幂等；监听/反序列化层异常有 DLQ 兜底 | 正常入库失败在消费端捕获并 `markFailed`，不进 DLQ 也不自动重试；DLQ 无重放/监控/管理；超时后重置会重复处理；`publish_attempts` 与 `attempt` 独立计数 |
+| 向量存储 | MySQL 存 chunk 元数据/文本，ES 单索引存文本+向量 | 不引入独立向量库，部署简单；BM25/kNN 同一过滤条件 | ES 映射固定维度；需保证 MySQL 与 ES 一致（当前靠流水线顺序 + 清理） |
+| 混合检索融合 | 应用层 RRF（k=60），不依赖 ES 原生 RRF | 实现透明、可单测、易调参 | 两次查询+应用合并；仅支持 `VECTOR` / `HYBRID` 两种模式，无纯 BM25 模式；无 rerank 时排序质量有限 |
+| VECTOR 阈值 | `(1+cosine)/2 ≥ 0.75`，仅用于 `grounded` 判定（不剔除 HTTP 检索命中）与对话是否 rerank | 防止低相似度也被当作依据 | 阈值经验值；Mock 向量下语义相关性有限；HYBRID 下 BM25 命中即认为有依据；HTTP `VECTOR` 低于阈值仍返回命中 |
+| 无依据拒答 | 检索 `grounded=false` 时不调 LLM，固定文案、usage 0、model null | 避免幻觉；节省成本；可验收 | 措辞固定不可配置扩展（可配 `CHAT_REFUSAL_TEXT`）；检索召回不足时直接拒答 |
+| 会话持久化顺序 | 先存 USER，成功后存 ASSISTANT；失败/断开只留 USER | 用户问题不丢；不保存半截答案 | 失败后会话中出现未配对 USER；历史只取成功配对，后续轮次会忽略它；无重新生成 |
+| SSE 输出 | Spring MVC `SseEmitter` + 独立线程池；默认流式；`?stream=false` 同步 | 不引入 WebFlux；Mock/真实客户端都用流式；同步便于测试/脚本 | 线程池上限 8、队列 50 无降级；同步错误与异步错误返回形态不同；HTTP 状态无法表达流内错误 |
+| 引用格式 | 只识别 `[n]`，按 `refNo` 校验，按首次出现保序 | 简单可控、可测 | 不支持 `[1,2]`/`[1-3]` 等格式；模型可能输出越界编号（被丢弃）；不校验事实正确性 |
+| 历史窗口 | 3 轮 / 800 token 估算，丢最旧完整轮 | 控制上下文与成本 | 非精确 tokenizer；长回答可能整轮被丢弃；不含更早摘要 |
+| 错误码 | HTTP 200 + 业务 `code`；`4040`/`4030` 区分不存在/无权；`6002`/`6003`/`6004` 区分入库/模型/检索 | 前端按 `code` 处理；便于验收脚本断言 | 不遵循 REST HTTP 状态语义；SSE 同步/异步错误形态不同；`6003` 在检索与对话中复用，需看接口上下文 |
+| 权限默认 | 知识库创建默认 `PRIVATE`；读/检索与写操作区分 | 默认最小可见；写操作严格限所有者 | 详情/文档读取私有库非所有者按 `4040` 防枚举，但检索/会话入口对私有库非所有者返回 `4030`、写公开库非所有者返回 `4030`，对已登录用户仍可推断资源存在；修改/删除仅所有者（PUBLIC 亦然） |
+| Mock 优先 | Embedding/LLM 默认 Mock；Rerank 默认关闭 | 无外部密钥也能跑通全链路和验收 | 真实服务未验证；Mock 向量/回答不代表真实效果；切换 `openai` 需外部配置 |
+| 配置加载 | `application.yml` + `.env` 可选导入 + 环境变量 | 本地简单；容器可覆盖 | 无集中校验；OpenAI/Rerank 缺配置在调用时才失败（`6003`）；`JWT_SECRET` 占位值有安全风险 |
+| 数据库迁移 | Flyway V1/V2；`kb_retrieval_log` 预留但不写；无 V3 | 先保证主链路可验收 | 检索日志/评估所需数据缺失；后续加表需 V3 并兼容已有数据 |
+| 文档去重 | 不做内容去重，重复上传各自入库 | 降低首版复杂度、避免去重语义歧义 | 存储与索引冗余；重复文件产生多份命中（RRF 按 `chunkId` 去重，不能跨文档去重） |
+| Redis | 容器编排但不使用 | 当前无缓存/限流/分布式锁需求 | 增加本地启动项；文档明确其非必需；后续限流/缓存需接入 |
+
+## 8. 测试与验证矩阵
+
+### 8.1 单元测试（86 个，19 个类，Mockito 纯单元）
+
+| 领域 | 测试类 | 数量 | 覆盖重点 |
+| --- | --- | --- | --- |
+| 认证/安全 | `JwtAuthenticationFilterTest`、`JwtServiceTest`、`AuthServiceTest` | 3 + 3 + 6 = 12 | token 解析/校验/过期、过滤器无效 token 不拦截、注册/登录/当前用户、重复用户名 |
+| 知识库 | `KnowledgeBaseServiceTest` | 6 | 创建默认 PRIVATE、列表/详情、更新/删除权限、4040/4030 |
+| 文档/解析/存储 | `DocumentServiceTest`、`LocalFileStorageTest`、`DocumentParserTest`、`TextChunkerTest` | 7 + 3 + 4 + 4 = 18 | 上传校验/落盘/任务创建、重试/重建/删除、Markdown BOM/标题、PDF 逐页、切块重叠与标题路径 |
+| 入库/向量 | `EmbeddingServiceTest`、`IngestProcessorTest`、`IngestRecoverySchedulerTest` | 3 + 3 + 4 = 10 | Mock/OpenAI 向量、批次与重试、认领幂等、失败清理、PENDING 重发、PROCESSING 超时重置/达上限失败 |
+| 检索 | `RetrievalServiceTest`、`RrfFusionTest`、`EsRetrievalQueryBuilderTest` | 9 + 3 + 2 = 14 | 向量命中/模式切换、RRF 融合与去重、BM25 空+向量低阈值→无依据、私有权限 4030、无 READY 不向量化、rerank 启用/关闭 6003、Embedding 失败 6003、查询构造过滤 |
+| 对话 | `ChatServiceTest`、`ChatSessionServiceTest`、`ChatPromptBuilderTest`、`CitationParserTest`、`MockChatClientTest` | 9 + 7 + 4 + 2 + 4 = 26 | 检索+历史+引用+持久化、无依据拒答、失败只留 USER、topK/provider 校验、SSE 事件序列、Llm 失败 error 事件、断开取消不报错；会话标题/分页/引用反序列化/越权；历史轮数与 token 预算；引用过滤保序；Mock 流式/拒答/失败/取消 |
+
+> 全部为纯单元测试（Mockito），**没有** Spring 上下文启动测试、数据库迁移测试、真实 MySQL/ES/RabbitMQ 集成测试；Web 层（`GlobalExceptionHandler`、`SecurityConfig`、SSE 分派）由验收脚本覆盖，未单独写 `@WebMvcTest`。
+
+### 8.2 验收脚本（端到端，真实依赖）
+
+| 脚本 | 项数 | 覆盖 | 最近结果 | 限制 |
+| --- | --- | --- | --- | --- |
+| `scripts/day1-acceptance-test.py` | 26（24 HTTP + 2 DB/文件） | 认证、知识库、上传、错误码、TraceId、分页、健康检查 | HTTP 24/24；2 项 DB/文件检查因沙箱 Docker CLI 不可用未执行 | 不覆盖异步完成（Day 2 起由 Day 2 脚本覆盖） |
+| `scripts/day2-acceptance-test.py` | 35 | 异步入库成功/失败恢复/重试/重建/删除、多格式、PDF、权限、ES 状态 | **35/35** | 真实 MySQL/ES/RabbitMQ；依赖 Mock Embedding、无真实模型 |
+| `scripts/day3-acceptance-test.py` | 14 | 检索 HYBRID/VECTOR、来源正确性、refNo 排序、相关性、topK 校验、私有权限 | **14/14** | Rerank 关闭；未覆盖 `6004`（ES 故障注入）、真实 Rerank；仅支持 `VECTOR` / `HYBRID` 两种模式 |
+| `scripts/day4-acceptance-test.py` | 27 | 会话/消息 CRUD、默认与显式 SSE、同步 JSON、拒答（同步/SSE）、引用来源校验、历史轮次、权限（含 SSE 同步 4030）、持久化一致性 | **27/27** | Mock LLM；未覆盖真实 OpenAI、SSE 超时、客户端断开取消、`error` 事件端到端、并发 |
+
+- 验收日志：Day 2 最终回归 22:24:27（`KB=18`）、Day 3 22:24:16（`KB=17`）、Day 4 22:23:19（`KB=15`，SSE 事件序列 `delta×4 → citations → done`）；详见 `docs/day2-report.md`、`docs/day3-report.md`、`docs/day4-report.md`。
+- 验收脚本会创建数据（含 `KB=15/17/18` 等 ID）；手动复跑前建议先清空/隔离测试库，或直接重跑整个脚本链路。
+
+### 8.3 未被测试/验收覆盖的关键路径
+
+- `GlobalExceptionHandler` 各类异常分支（除验收中触发的 4001/4030/4040/4090/6001 外）没有逐条单测；`SecurityConfig` 的 ASYNC/ERROR 放行靠 Day 4 SSE 验收验证；
+- `HttpRerankClient` 真实 HTTP 调用、`OpenAiCompatibleChatClient` 真实流式、`OpenAiEmbeddingProvider` 真实调用；
+- `6004`（ES 查询异常）无端到端故障注入；
+- SSE 客户端断开（取消）只在 `ChatServiceTest` 用 mock 控制验证，未做真实 HTTP 断连验收；SSE 超时未验收；
+- 并发（多用户同时检索/提问/同一文档并发重建）无压测；恢复调度只做了时间参数缩短的验收场景或在 Day 2 脚本中验证；未做故障注入；
+- 入库 consumer 的 DLQ 路径（仅监听/反序列化层异常进入 `rag.ingest.dlq`）与 RabbitMQ 不可用时的上传行为未做端到端验证（见各日报告）。
+
+## 9. 已知边界与未完成事项
+
+**评估与真实模型（Day 5 重点）**
+
+- 无评估集、无 Recall@K / MRR / 引用准确率 / 拒答正确率等指标，也无评估脚本与评估报告；当前验收只验证功能正确性。
+- 真实 Embedding、真实 LLM、真实 Rerank 均未接入验证；默认 Mock 下无法评估检索/回答质量。
+- 只支持 `VECTOR` / `HYBRID` 两种检索模式，没有纯 BM25 关键词模式；评分口径需在评测前明确。
+- 无检索日志（`kb_retrieval_log` 未写入），无法做线上效果分析/回归对比；评估前需先补埋点或在评估脚本中记录。
+
+**检索**
+
+- 无查询改写/同义词/停用词/字段权重调优；`cjk` 分析器为通用实现；rerank 分数不与 RRF 分归一化（rerank 直接覆盖 `score`）。
+- 无分页/游标（只返回 topK）；无跨知识库检索；无过滤条件（时间、文档、标签）。
+- `topK` 上限固定 20；候选数固定 20；阈值经验值。
+- ES 索引映射固定维度，不支持在线变更；无索引别名/重建切换；无自动补偿（MySQL 与 ES 不一致时需重建文档）。
+
+**对话**
+
+- 无多轮摘要、无系统提示词管理、无温度/模型按会话配置；无重新生成、编辑、删除会话/消息、反馈接口。
+- 无流式断点续传；客户端断开不保存半截回答；SSE 建立后的错误只能通过 `error` 事件感知。
+- 无 token 精确计数（估算）；无上下文裁剪后的提示（用户无感知）。
+- 无依据拒答固定文案，不区分「检索为空」与「向量低于阈值」；不向用户解释原因。
+- 历史只含成功配对；失败轮次的 USER 消息会残留在会话中且不参与历史。
+- 无 Prompt 注入/内容安全防护；引用校验只保证编号有效，不保证事实正确。
+- OpenAI 兼容客户端未验证；真实服务的流式格式差异、错误体、超时重试行为未知。
+
+**工程与运维**
+
+- 单实例、单消费者；无水平扩展/分布式锁/限流/缓存；Redis 未使用。
+- 无 CI、无 Testcontainers、无集成测试、无覆盖率门槛；无性能测试与容量评估。
+- 无指标/链路追踪（仅 TraceId 日志）、无告警、无审计；`/actuator` 仅 health/info。
+- DLQ 仅作为监听/反序列化层异常的兜底，无重放、监控、告警与后台管理；正常入库失败由 `markFailed` 记录，不进 DLQ；恢复调度依赖单实例 `@Scheduled`，多实例会重复扫描（依赖 CAS 幂等，但会浪费）。
+- 无数据清理/归档策略；上传文件与 chunk/ES 的孤儿数据无巡检；无备份恢复演练。
+- 无生产安全收敛（HTTPS、限流、密钥管理、文件扫描、SSRF 白名单、CORS 策略）；`JWT_SECRET` 默认值仅用于本地。
+- 无 Docker/部署文档之外的发布流程（当前为本地 Maven 构建 + 本地中间件）。
+
+**数据与文档**
+
+- 无 V3 迁移；`kb_retrieval_log` 预留未用；`retry_count` 语义为累计处理失败次数（重建不清零），文档字段较多但部分仅用于排查。
+- 文档（README、`docs/api.md`、`docs/architecture.md`）与每日报告口径需随代码变更同步；历史 Day 1/2 报告保留当时事实，不回改。
+- 4 项模板文档（`data-model.md`、`learning-guide.md`、`resume-project.md`、`backend-fundamentals.md`）为学习/展示用途，与源码一致性以 `docs/api.md`、`docs/architecture.md` 为准。
+
+## 10. Day 5+ 演进计划（未实现）
+
+以下均为**计划**，当前代码中不存在，不应在验收/文档中当作已支持：
+
+1. **评估体系**：构建 20–50 条带标准答案/来源标注的评估集，覆盖 Markdown/PDF、多文档、无答案问题；指标包括 Recall@K、MRR、引用准确率/覆盖率、拒答准确率、延迟；输出评估脚本与评估报告，对比 Mock 与真实模型。
+2. **真实服务验证**：接入真实 Embedding/LLM（/Rerank）并补充契约测试与失败场景（超时、限流、畸形流）；验证 OpenAI 兼容客户端。
+3. **检索增强**：如需纯 BM25 模式，先新增独立枚举与查询路径并定义 RRF/rerank 分数口径；调优 `cjk` 分析器/字段权重/候选数/阈值；补检索日志与查询分析；可选查询改写、按文档过滤。
+4. **对话增强**：重新生成、会话/消息删除、失败轮次重试；精确 token 计数与上下文摘要；SSE 错误分级与重连；Prompt 注入防护与内容安全。
+5. **工程化**：Testcontainers 集成测试、CI、覆盖率；Micrometer 指标与链路追踪；多消费者/分区、DLQ 重放与监控、限流与缓存（Redis 接入）；容器化部署与配置校验启动 fail-fast。
+6. **产品化**：前端页面、会话管理、引用跳转原文/分片、反馈与审计。
+
+## 11. 相关文档
+
+- 接口契约：[`docs/api.md`](api.md)（Day 1–Day 4 全量接口、错误码、SSE 协议、权限矩阵、curl 示例）
+- 数据模型：[`docs/data-model.md`](data-model.md)（表结构、字段、索引；**以该文档为准**）
+- 每日报告：[`docs/day1-report.md`](day1-report.md)、[`docs/day2-report.md`](day2-report.md)、[`docs/day3-report.md`](day3-report.md)、[`docs/day4-report.md`](day4-report.md)
+- 学习与展示：[`docs/learning-guide.md`](learning-guide.md)、[`docs/backend-fundamentals.md`](backend-fundamentals.md)、[`docs/resume-project.md`](resume-project.md)
+- 项目入口：[`README.md`](../README.md)（快速开始、配置、验收结果与边界）
+
+> 维护约定：`docs/api.md` 与 `docs/architecture.md` 是接口与架构的唯一权威来源；学习/展示类文档如与二者冲突，以二者为准。本文中的测试/验收数字随每次验收更新，最近核对时间 2026-12-29（提交 `3169ca5`）。

@@ -4,12 +4,21 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import io.github.ransakura.rag.document.entity.Document;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Mapper
 public interface DocumentMapper extends BaseMapper<Document> {
+
+    @Select("""
+            SELECT id FROM kb_document
+            WHERE kb_id = #{kbId} AND status = 'READY'
+            ORDER BY id
+            """)
+    List<Long> selectReadyDocumentIds(@Param("kbId") Long kbId);
 
     @Update("""
             UPDATE kb_document

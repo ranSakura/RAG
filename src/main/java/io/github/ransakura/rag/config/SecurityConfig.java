@@ -5,6 +5,7 @@ import io.github.ransakura.rag.auth.security.JwtAuthenticationFilter;
 import io.github.ransakura.rag.auth.security.JwtService;
 import io.github.ransakura.rag.common.error.ErrorCode;
 import io.github.ransakura.rag.common.web.SecurityResponseWriter;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,6 +46,9 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // SSE 完成时容器会再次以 ASYNC 分派同一请求；错误分派交给统一异常处理，
+                        // 否则会丢失原始认证上下文并在响应已提交时再次触发 AccessDenied。
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(PUBLIC_GET_ENDPOINTS).permitAll()

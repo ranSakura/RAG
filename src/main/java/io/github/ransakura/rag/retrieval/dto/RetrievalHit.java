@@ -1,0 +1,17 @@
+package io.github.ransakura.rag.retrieval.dto;
+
+/**
+ * 检索结果。chunkId 对外统一为 documentId:chunkIndex；refNo 从 1 开始，可直接用于回答引用。
+ */
+public record RetrievalHit(
+        int refNo,
+        String chunkId,
+        Long documentId,
+        String documentName,
+        Integer chunkIndex,
+        String sectionPath,
+        Integer pageNo,
+        String content,
+        double score
+) {
+}

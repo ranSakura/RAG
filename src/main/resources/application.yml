@@ -78,8 +78,8 @@ management:
 info:
   app:
     name: rag-knowledge-base
-    version: 0.2.0
-    stage: day2
+    version: 0.4.0
+    stage: day4
 
 springdoc:
   api-docs:
@@ -124,6 +124,34 @@ app:
   elasticsearch:
     url: ${ES_URL:http://127.0.0.1:9200}
     index: ${ES_INDEX:kb_chunks}
+  retrieval:
+    default-top-k: ${TOP_K:5}
+    max-top-k: 20
+    candidate-size: ${RETRIEVAL_CANDIDATE_SIZE:20}
+    rrf-k: ${RETRIEVAL_RRF_K:60}
+    # ES dense_vector cosine 得分阈值（(1 + cosine) / 2）；仅无 BM25 命中时用于判断问答是否有足够依据
+    min-vector-score: ${RETRIEVAL_MIN_VECTOR_SCORE:0.75}
+  rerank:
+    enabled: ${RERANK_ENABLED:false}
+    base-url: ${RERANK_BASE_URL:}
+    api-key: ${RERANK_API_KEY:}
+    model: ${RERANK_MODEL:}
+    timeout-seconds: ${RERANK_TIMEOUT_SECONDS:10}
+  chat:
+    provider: ${LLM_PROVIDER:mock}
+    base-url: ${LLM_BASE_URL:}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:}
+    temperature: ${LLM_TEMPERATURE:0.2}
+    max-tokens: ${LLM_MAX_TOKENS:1024}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:60}
+    history-rounds: ${LLM_HISTORY_ROUNDS:3}
+    history-max-tokens: ${LLM_HISTORY_MAX_TOKENS:800}
+    refusal-text: ${CHAT_REFUSAL_TEXT:知识库中没有足够依据}
+    mock-delay-ms: ${LLM_MOCK_DELAY_MS:10}
+    mock-chunk-chars: ${LLM_MOCK_CHUNK_CHARS:8}
+    mock-failure-count: ${LLM_MOCK_FAILURE_COUNT:0}
+    sse-timeout-ms: ${CHAT_SSE_TIMEOUT_MS:120000}
 
 logging:
   pattern:

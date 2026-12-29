@@ -149,7 +149,10 @@ public class EsChunkIndexer {
         }
     }
 
-    private void ensureIndex() {
+    /**
+     * 幂等创建索引；供启动初始化和首次写入调用。
+     */
+    public void ensureIndex() {
         if (indexExists()) {
             return;
         }

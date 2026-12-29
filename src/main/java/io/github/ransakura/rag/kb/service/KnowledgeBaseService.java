@@ -114,6 +114,21 @@ public class KnowledgeBaseService {
     }
 
     /**
+     * 检索接口使用的可读校验：知识库存在但对当前用户不可读时返回 4030，
+     * 以便检索 API 的验收能区分“不存在”和“无权限”；知识库详情等既有接口仍沿用 4040 防枚举。
+     */
+    public KnowledgeBase requireReadableForRetrieval(Long kbId, Long userId) {
+        KnowledgeBase kb = knowledgeBaseMapper.selectById(kbId);
+        if (kb == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "知识库不存在");
+        }
+        if (Visibility.PRIVATE.name().equals(kb.getVisibility()) && !Objects.equals(kb.getOwnerId(), userId)) {
+            throw new BizException(ErrorCode.FORBIDDEN, "无权限访问该知识库");
+        }
+        return kb;
+    }
+
+    /**
      * 写操作仅所有者；PUBLIC 下非所有者返回 4030，PRIVATE 下非所有者仍按不存在处理。
      */
     public KnowledgeBase requireOwned(Long kbId, Long userId) {

@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.env
+data/files/
+*.log
+.DS_Store
+Thumbs.db

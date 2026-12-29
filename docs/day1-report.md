@@ -2,7 +2,8 @@
 
 > 日期：2026-12-29  
 > 代码版本：`6bbf720`（Day 1 代码提交；本文档为随后的文档提交内容）  
-> 当前结论：**Day 1 目标已完成并验证通过**。Day 2+ 的异步入库、检索、对话不在本报告范围内。
+> 当前结论：**Day 1 目标已完成并验证通过**。Day 2+ 的异步入库、检索、对话不在本报告范围内。  
+> **历史说明（2026-12-29 补注）**：本文保留 Day 1 验收当时的状态、证据和“未实现”边界；Day 2 异步入库已在后续完成（代码提交 `15ea9bb`，46 个单测、Day 2 验收 35 项通过），当前实现与剩余限制以 [Day 2 验收报告](day2-report.md) 和 [README](../README.md) 为准。
 
 ## 1. Day 1 目标
 
@@ -171,4 +172,6 @@ python -X utf8 scripts\day1-acceptance-test.py
 
 Day 2：RabbitMQ 异步入库链路（发布确认、消费者 CAS 认领、文档状态机、Tika/PDFBox 解析、切块、Embedding、MySQL chunk + Elasticsearch 索引、重试/补偿/任务恢复）。在此之前，Day 1 的所有"未实现"边界不得在简历、README 或面试中写成已完成。
 
-相关文档：[架构说明](architecture.md)、[接口文档](api.md)、[数据模型](data-model.md)、[学习手册](learning-guide.md)、[后端基础](backend-fundamentals.md)、[简历素材](resume-project.md)。
+> 后续进展：Day 2 已完成并单独记录在 [Day 2 验收报告](day2-report.md)（代码提交 `15ea9bb`；Day 2 验收 35/35，单元测试累计 46 个）。Day 1 的接口、测试与限制仍是历史证据，但“Day 2 尚未实现”的状态已经过时。
+
+相关文档：[架构说明](architecture.md)、[接口文档](api.md)、[数据模型](data-model.md)、[学习手册](learning-guide.md)、[后端基础](backend-fundamentals.md)、[简历素材](resume-project.md)、[Day 2 验收报告](day2-report.md)。

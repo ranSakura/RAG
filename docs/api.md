@@ -1,8 +1,8 @@
-# 接口文档（Day 1）
+# 接口文档（Day 2）
 
-> 当前只包含已经实现并验证过的 Day 1 接口：认证、知识库、文档上传与查询。  
-> Day 2–4 的异步入库状态推进、检索、会话、SSE 对话尚未实现；其接口设计在实现后再补充，本文不会把规划当作现成 API。  
-> 最后更新：2026-12-29（Day 1 完成时）。
+> 当前包含已经实现并验证过的 Day 1–Day 2 接口：认证、知识库、文档上传与查询、chunks 列表、重索引、删除；文档入库由 RabbitMQ 异步推进。  
+> Day 3+ 的检索、Rerank、会话、SSE 对话尚未实现；其接口设计在实现后再补充，本文不会把规划当作现成 API。  
+> 最后更新：2026-12-29（Day 2 完成时）。
 
 ## 1. 通用约定
 
@@ -16,7 +16,7 @@
 
 ### 1.2 统一响应
 
-除文件上传外，响应统一为：
+所有接口（包括文件上传）的响应统一为：
 
 ```json
 {
@@ -51,11 +51,13 @@
 
 - `page` 从 1 开始，默认 1；`size` 默认 20，范围 1–100。
 - 越界参数返回 `code=4001`。
-- 列表按创建时间倒序、id 倒序稳定排序。
+- 知识库列表、文档列表按创建时间倒序、id 倒序稳定排序；文档 chunk 列表按 `chunkIndex` 升序（见 5.4）。
 
 ### 1.4 请求追踪
 
-客户端可以发送 `X-Trace-Id`，格式需匹配 `[A-Za-z0-9_-]{8,64}`；不合法或缺失时由服务端生成 32 位 UUID。服务端在响应头回写 `X-Trace-Id`，并在日志 MDC 中使用同名 `traceId`。当前只在 HTTP 线程内传播，尚未跨 MQ/异步任务传播。
+客户端可以发送 `X-Trace-Id`，格式需匹配 `[A-Za-z0-9_-]{8,64}`；不合法或缺失时由服务端生成 32 位 UUID。服务端在响应头回写 `X-Trace-Id`，并在日志 MDC 中使用同名 `traceId`。
+
+Day 2 起，文档上传时发送的 `IngestMessage` 会携带当前 traceId；消费者将其写入 MDC，日志中可看到与上传请求相同的 traceId。恢复调度补发的消息使用 `recovery-{taskId}`。traceId 不会自动延续到所有后续异步步骤或跨进程；异步链路不保证全程同一个 traceId。
 
 ## 2. 错误码
 
@@ -67,11 +69,11 @@
 | 4030 | `FORBIDDEN` | 已登录但无权访问（例如对 PUBLIC 知识库执行写操作） |
 | 4040 | `NOT_FOUND` | 资源不存在；对非所有者的 PRIVATE 知识库也返回 4040，避免泄露资源存在性 |
 | 4090 | `CONFLICT` | 唯一约束冲突（如用户名已存在）、当前状态不允许操作（如删除仍有文档的知识库） |
-| 4290 | `TOO_MANY_REQUESTS` | 限流（错误码已预留，Day 1 没有限流实现） |
+| 4290 | `TOO_MANY_REQUESTS` | 限流（错误码已预留，当前未实现限流） |
 | 5000 | `SYSTEM_ERROR` | 未预期系统异常 |
 | 6001 | `DOCUMENT_UNSUPPORTED` | 文档类型不支持、文件超出大小限制、multipart 解析失败 |
-| 6002 | `DOCUMENT_PROCESS_FAILED` | 文档处理/存储失败（Day 1 本地存储异常会返回此码） |
-| 6003 | `MODEL_PROVIDER_ERROR` | 模型服务调用失败（Day 2+ 预留，当前无模型调用） |
+| 6002 | `DOCUMENT_PROCESS_FAILED` | 文档处理失败（Day 1 本地存储异常同步返回此码；Day 2 异步解析/切块/入库失败会写入文档 `errorMessage` 并以 `FAILED` 状态体现，不会让上传接口直接返回 6002） |
+| 6003 | `MODEL_PROVIDER_ERROR` | 模型服务调用失败（错误码已预留；当前 Embedding 调用失败会按入库失败处理并记录错误信息） |
 | 6004 | `RETRIEVAL_ERROR` | 检索索引不可用（Day 3+ 预留） |
 
 认证/权限错误统一格式示例：
@@ -271,11 +273,11 @@ curl -s -X PATCH http://127.0.0.1:8080/api/v1/knowledge-bases/1 \
 {"code": 0, "message": "success", "data": null, "traceId": "..."}
 ```
 
-> 当前没有文档删除接口，因此上传过文档的知识库会被 4090 拒绝，这是 Day 1 的已知限制。
+> Day 2 已提供文档删除接口（`DELETE /api/v1/documents/{documentId}`）。知识库下仍存在非 `DELETED` 文档时删除知识库会返回 4090；需要先删除其中的文档，再删除知识库。
 
 ## 5. 文档
 
-Day 1 只支持上传和查询；没有解析、切块、索引、删除或重建 API。
+Day 2 支持上传、查询、chunk 列表、重索引和删除。上传后由 RabbitMQ 异步入库，客户端的文档状态会经过 `PENDING → PARSING → CHUNKING → EMBEDDING → INDEXING → READY/FAILED`；当前没有检索、会话或 LLM 问答 API。
 
 ### 5.1 上传文档
 
@@ -286,7 +288,7 @@ Day 1 只支持上传和查询；没有解析、切块、索引、删除或重�
 - 支持扩展名：`pdf`、`docx`、`md`、`txt`（大小写不敏感，服务端转小写后判断）。
 - 单文件最大 20 MB（服务层 20 MB；Spring multipart 配置单文件 20 MB/单请求 21 MB）。
 - 清洗后的原始文件名长度最多 255 个字符。
-- 返回文档与入库任务 ID，状态固定为 `PENDING`；**不会等待解析/索引**（这些功能 Day 2 才实现）。
+- 返回文档与入库任务 ID，状态固定为 `PENDING`；**不会等待解析/索引**。文档与任务在同一数据库事务内写入，事务提交后发送 RabbitMQ 入库消息；消费者异步推进状态。
 
 ```bash
 curl -s -X POST http://127.0.0.1:8080/api/v1/knowledge-bases/1/documents \
@@ -313,7 +315,7 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/knowledge-bases/1/documents \
 | 4010 | 未登录/token 无效 |
 | 4030/4040 | 无权上传该知识库（PUBLIC 非所有者 4030；PRIVATE 非所有者/不存在 4040） |
 | 6001 | 扩展名不在白名单、文件超过 20 MB、上传请求解析失败 |
-| 6002 | 本地文件保存失败（当前会抛业务异常，写盘异常回滚） |
+| 6002 | 本地文件保存失败（接口同步返回；后续事务异常时会清理已写文件） |
 | 5000 | 未预期系统异常 |
 
 > 保存细节：磁盘路径为 `./data/files/{kbId}/{uuid}.{ext}`（相对于启动目录）；`storage_key` 由服务端生成，原始文件名仅作展示和校验；服务端计算 SHA-256 并写入 `kb_document.file_sha256`。暂不做内容去重。
@@ -330,43 +332,147 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/knowledge-bases/1/documents \
 
 `GET /api/v1/documents/{documentId}`
 
-- 需要该文档所属知识库的读权限；文档不存在或状态为 `DELETED` → 4040。
-- 成功返回 `DocumentVO`：
+- 需要该文档所属知识库的读权限；文档不存在或状态为 `DELETED` → 4040；状态为 `DELETING` → 4090。
+- 成功返回 `DocumentVO`（以下为 READY 示例）：
 
 ```json
 {
   "id": 1,
   "kbId": 1,
-  "fileName": "sample.pdf",
-  "fileExt": "pdf",
-  "mimeType": "application/pdf",
-  "fileSize": 123456,
-  "status": "PENDING",
+  "fileName": "sample.md",
+  "fileExt": "md",
+  "mimeType": "text/markdown",
+  "fileSize": 1234,
+  "status": "READY",
   "errorMessage": null,
-  "chunkCount": 0,
-  "retryCount": 0,
+  "chunkCount": 3,
+  "retryCount": 1,
   "createdAt": "2026-12-29T19:32:10+08:00",
-  "updatedAt": "2026-12-29T19:32:10+08:00",
-  "indexedAt": null
+  "updatedAt": "2026-12-29T19:32:12+08:00",
+  "indexedAt": "2026-12-29T19:32:12+08:00"
 }
 ```
 
-状态枚举（当前 Day 1 上传后只会出现 `PENDING`；其余为 Day 2+ 预留）：
+状态枚举（Day 2 实际使用）：
 
-`PENDING`、`PARSING`、`CHUNKING`、`EMBEDDING`、`INDEXING`、`READY`、`FAILED`、`DELETING`、`DELETED`。
+| 状态 | 含义 |
+|---|---|
+| `PENDING` | 上传或重索引后等待消费；若消息未发出/未确认，任务会在恢复调度中重发 |
+| `PARSING` | 消费者已认领任务，正在读取文件并解析文本 |
+| `CHUNKING` | 正在按章节/页切块 |
+| `EMBEDDING` | 正在调用 Embedding Provider（Day 2 验收使用 Mock） |
+| `INDEXING` | 正在写 MySQL chunk 与 Elasticsearch |
+| `READY` | 入库成功，`chunkCount` 与 `indexedAt` 已更新 |
+| `FAILED` | 解析、切块、Embedding、ES 或写库失败；`errorMessage` 给出原因，可通过重索引重试 |
+| `DELETING` | 删除事务内的中间状态；删除接口同步完成后即为 `DELETED` |
+| `DELETED` | 已删除；详情返回 4040，列表不再包含 |
 
-`errorMessage`、`chunkCount`、`retryCount`、`indexedAt` 当前初始为 `null/0/0/null`；Day 2 才开始更新这些字段。
+字段说明：
 
-## 6. 已知限制与 Day 2+ 计划接口
+- `errorMessage`：最近一次失败的原因（最长 1000 字符）；成功时为 `null`。
+- `chunkCount`：最近一次成功入库的 chunk 数；入库中或重索引后为 0，READY 后与 `/chunks` 的 `total` 一致。
+- `retryCount`：最近一次入库任务的 `attempt`（首次处理成功后为 1，**不是**“重试次数”）；重索引后归零。
+- `indexedAt`：成功入库时间；未成功或重索引后为 `null`。
+- 状态由 RabbitMQ 消费者异步推进，客户端轮询详情即可；中间状态可能很快跳过。
 
-Day 1 **没有**以下接口/能力，不要把它们当作当前可调用 API：
+### 5.4 文档 chunk 列表
 
-- 文档的异步入库进度轮询、删除、重索引、chunk 列表；
-- 向量/混合检索 API 与 Rerank；
-- 会话创建/列表、消息历史、SSE 对话；
-- 知识库统计、文档内容预览/下载、管理端接口。
+`GET /api/v1/documents/{documentId}/chunks?page=1&size=20`
 
-按计划，Day 2 实现异步入库链路，Day 3 增加检索接口，Day 4 增加会话和流式对话接口；实际路径、请求/响应结构和 SSE 事件会在实现并通过验收后补充到本文件。
+- 需要登录，且必须是该文档所属知识库的所有者。对非所有者：PRIVATE 知识库按 4040 隐藏；PUBLIC 知识库返回 4030。
+- 文档不存在或状态为 `DELETED` → 4040。
+- `page` 默认 1、最小 1；`size` 默认 20、范围 1–100；越界返回 4001。
+- 按 `chunkIndex` 升序返回 `PageResult<ChunkVO>`。文档处理中或失败后通常返回空列表；失败任务的 chunk 会被清理。
+
+`ChunkVO` 字段：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | long | chunk 主键 |
+| `chunkIndex` | int | 文档内从 0 开始的顺序号，在文档内唯一 |
+| `content` | string | 切块文本；PDF 只抽取文本，不保留版面 |
+| `tokenCount` | int | token 估算值，非精确模型 tokenizer 计数 |
+| `sectionPath` | string/null | Markdown 标题路径（如 `秒杀系统 > 一致性与补偿`）；无章节信息时为 `null` |
+| `pageNo` | int/null | PDF 页码（从 1 开始）；非 PDF 通常为 `null` |
+| `createdAt` | string | 创建时间（ISO-8601，带时区） |
+
+响应示例：
+
+```json
+{
+  "page": 1,
+  "size": 20,
+  "total": 3,
+  "records": [
+    {
+      "id": 10,
+      "chunkIndex": 0,
+      "content": "……",
+      "tokenCount": 420,
+      "sectionPath": "秒杀系统 > 一致性与补偿",
+      "pageNo": null,
+      "createdAt": "2026-12-29T19:32:12+08:00"
+    }
+  ]
+}
+```
+
+### 5.5 重索引
+
+`POST /api/v1/documents/{documentId}/reindex`
+
+- 需要登录且必须是文档所属知识库的所有者；没有请求体。
+- 只有 `READY` 或 `FAILED` 状态允许重索引；`PENDING`、`PARSING`、`CHUNKING`、`EMBEDDING`、`INDEXING`、`DELETING` → 4090（“当前文档状态不允许重建索引”）。
+- 文档不存在或 `DELETED` → 4040；`DELETING` → 4090。
+- 成功响应 `data` 为新的 `DocumentUploadResponse`，状态为 `PENDING`，`taskId` 是新任务 ID：
+
+```json
+{
+  "documentId": 3,
+  "taskId": 12,
+  "fileName": "day2-acceptance.md",
+  "status": "PENDING"
+}
+```
+
+- 效果：文档状态重置为 `PENDING`，`errorMessage`/`indexedAt` 清空，`chunkCount`/`retryCount` 归零；删除 MySQL 中的旧 chunk；新建一条 `attempt=0, max_attempts=3` 的入库任务；事务提交后发送 RabbitMQ 消息。
+- 旧入库任务记录保留，不会删除。旧的 Elasticsearch 文档会在新任务消费时按 `documentId` 删除后重建；在重新入库完成前，MySQL chunk 已清空，ES 中可能短暂保留旧文档，但状态不是 READY，检索侧只应索引/检索 READY 文档（Day 3）。
+- 本接口也是耗尽重试后的手动重试入口：处理失败的任务不会自动重新消费，需先修复原因（例如替换磁盘文件、恢复 ES）再调用重索引；若磁盘文件被替换，重索引会处理新内容。
+- 发布消息失败或长时间无确认时，任务仍是 `PENDING`，恢复调度会补发（见 5.7）；此时再次调用重索引会返回 4090。
+
+### 5.6 删除文档
+
+`DELETE /api/v1/documents/{documentId}`
+
+- 需要登录且必须是文档所属知识库的所有者；没有请求体。
+- 仅 `PENDING`、`READY`、`FAILED` 状态允许删除；处理中（`PARSING`/`CHUNKING`/`EMBEDDING`/`INDEXING`）或 `DELETING` → 4090；文档不存在或 `DELETED` → 4040。
+- 处理流程（在一个数据库事务内）：先将状态改为 `DELETING`；若 ES 索引存在则按 `documentId` 删除旧文档；删除 MySQL 中该文档的全部 chunk 与入库任务；将状态改为 `DELETED`；事务提交后再删除本地文件。
+- 成功返回 `Result`（`data=null`）。删除成功后：详情与 chunks 请求均返回 4040，文档列表不再包含该文档；之后可删除空知识库（见 4.5）。
+- 若 Elasticsearch 删除失败，接口返回 6002（错误信息如“Elasticsearch 删除索引数据失败”/“Elasticsearch 连接失败”），数据库事务回滚，文档和本地文件保留，可稍后重试。若本地文件在事务提交后删除失败，可能留下孤儿文件；这不会让接口回滚失败。
+- 删除是同步接口，不提供后台异步清理状态。重复删除同一文档会因已 `DELETED` 返回 4040（不是幂等成功）。
+
+### 5.7 异步入库、失败与恢复（客户端视角）
+
+- 上传接口只保证“文件已保存、文档与任务已落库、消息将在事务提交后发送”，返回 `PENDING`；不等待解析/索引。客户端轮询 `GET /documents/{documentId}`。
+- 正常路径：`PENDING` → `PARSING` → `CHUNKING` → `EMBEDDING` → `INDEXING` → `READY`。
+- 处理失败：文档和任务置 `FAILED`，`errorMessage` 记录原因，chunk 行清理，并尝试清理 ES 中该文档的数据。**文档级处理失败不会自动重新消费**，需要调用 5.5 重索引；Embedding Provider 自身对网络错误/429/5xx 有有限重试（由 `EMBEDDING_MAX_RETRIES` 等控制），减少偶发失败。
+- 发布失败与卡住恢复：后台调度默认每 60 秒扫描。长时间 `PENDING` 的任务会重发消息，发布重试最多 3 次（独立于 attempt），耗尽后置 FAILED；卡在 `PROCESSING` 超过 600 秒的任务，若 `attempt<3` 会重置为 `PENDING` 并重新发布，否则置 FAILED。恢复消息的 traceId 为 `recovery-{taskId}`。
+- 消费者使用 Spring AMQP 的默认自动确认（`default-requeue-rejected=false`），Processor 内部捕获处理失败并写 FAILED；正常业务失败不依赖 DLQ 重试。当前没有 Outbox/本地消息表，也没有任务进度查询 API。
+- 当前没有真实第三方模型验收：Embedding 默认走 Mock Provider，OpenAI-compatible Provider 已实现但不在 Day 2 验收口径内。
+
+## 6. 已知限制与 Day 3+ 计划接口
+
+Day 2 **已经实现**认证、知识库、文档上传、异步解析/切块/Mock Embedding/MySQL chunk + ES 写入、文档/任务状态机、发布确认与恢复、chunk 列表、重索引和删除。
+
+以下能力**尚未实现**，不要把它们当作当前可调用 API：
+
+- 向量/混合检索 API、RRF 与 Rerank；
+- 会话创建/列表、消息历史、带引用的流式 SSE 对话；
+- 任务进度查询、文档内容预览/下载、知识库统计、管理端接口；
+- 真实 Embedding/LLM Provider 的端到端验收（当前默认 Mock；OpenAI-compatible 客户端只完成实现，未纳入本日验收）；
+- 文档级失败自动重试、Outbox、任务重放 API、后台异步删除。
+
+按计划，Day 3 增加检索接口，Day 4 增加会话和流式对话接口；实际路径、请求/响应结构和 SSE 事件会在实现并通过验收后补充到本文件。
 
 ## 7. 错误处理补充
 
@@ -386,7 +492,11 @@ Day 1 **没有**以下接口/能力，不要把它们当作当前可调用 API�
 3. POST /api/v1/knowledge-bases → 取 data.id 作为 kbId
 4. POST /api/v1/knowledge-bases/{kbId}/documents (multipart file)
    → 拿到 documentId/taskId，状态 PENDING
-5. GET  /api/v1/documents/{documentId} → 检查文档状态/任务已入库
+5. GET  /api/v1/documents/{documentId} → 轮询，直到 READY 或 FAILED
+6. GET  /api/v1/documents/{documentId}/chunks?page=1&size=20 → 查看切块
+7. 失败时读取 errorMessage，修复后 POST /api/v1/documents/{documentId}/reindex
+8. 不再需要时 DELETE /api/v1/documents/{documentId}
 ```
 
-`scripts/day1-acceptance-test.py` 按该流程自动验证，并额外覆盖权限、校验、错误码、磁盘文件与 DB 行状态，共 26 项。
+- `scripts/day1-acceptance-test.py`：覆盖 Day 1 基础流程、权限、校验、错误码、磁盘文件与 DB 状态，共 26 项；其中 HTTP 24 项可用 `--skip-db-check` 跳过 DB 校验（DB 校验依赖 `docker compose exec`，在无 Docker CLI 权限的环境中会失败）。
+- `scripts/day2-acceptance-test.py`：覆盖 Day 2 异步入库、BOM/PDF 解析、ES 中文分词与向量字段、失败与重索引、重复消息幂等、删除清理和权限，共 35 项。详见 [day2-report.md](day2-report.md)。

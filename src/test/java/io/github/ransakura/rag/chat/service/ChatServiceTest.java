@@ -22,6 +22,7 @@ import io.github.ransakura.rag.common.error.ErrorCode;
 import io.github.ransakura.rag.config.ChatProperties;
 import io.github.ransakura.rag.config.RetrievalProperties;
 import io.github.ransakura.rag.embedding.ModelProviderException;
+import io.github.ransakura.rag.observability.RagMetrics;
 import io.github.ransakura.rag.retrieval.dto.RetrievalHit;
 import io.github.ransakura.rag.retrieval.dto.RetrievalResponse;
 import io.github.ransakura.rag.retrieval.service.RetrievalOutcome;
@@ -69,6 +70,8 @@ class ChatServiceTest {
     private RetrievalService retrievalService;
     @Mock
     private ChatClient chatClient;
+    @Mock
+    private RagMetrics ragMetrics;
 
     private ChatProperties chatProperties;
     private ChatService chatService;
@@ -84,7 +87,7 @@ class ChatServiceTest {
         ChatPromptBuilder promptBuilder = new ChatPromptBuilder(chatProperties);
         chatService = new ChatService(chatSessionService, chatSessionMapper, chatMessageMapper,
                 retrievalService, promptBuilder, List.of(chatClient), chatProperties,
-                new RetrievalProperties(), new ObjectMapper());
+                new RetrievalProperties(), new ObjectMapper(), ragMetrics);
         session = new ChatSession();
         session.setId(9L);
         session.setKbId(5L);
@@ -96,7 +99,7 @@ class ChatServiceTest {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of(
                 message(ChatRole.ASSISTANT, "前答"), message(ChatRole.USER, "前问")));
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5)).thenReturn(groundedOutcome());
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5)).thenReturn(groundedOutcome());
         when(chatClient.name()).thenReturn("mock");
         when(chatClient.stream(any(ChatCompletionRequest.class), any(ChatStreamControl.class), any()))
                 .thenAnswer(invocation -> {
@@ -148,9 +151,9 @@ class ChatServiceTest {
     void shouldRefuseWithoutCallingLlmWhenRetrievalIsNotGrounded() {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5))
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5))
                 .thenReturn(new RetrievalOutcome(
-                        new RetrievalResponse("问题", "HYBRID", 3L, List.of(hit())), false, 0.2, 0));
+                        new RetrievalResponse("问题", "HYBRID", 3L, false, List.of(hit())), false, 0.2, 0));
 
         ChatAskResponse response = chatService.ask(9L, 7L, new ChatAskRequest("问题", null));
 
@@ -172,7 +175,7 @@ class ChatServiceTest {
     void shouldMapModelFailureToModelProviderErrorAndKeepOnlyUserMessage() {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5)).thenReturn(groundedOutcome());
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5)).thenReturn(groundedOutcome());
         when(chatClient.name()).thenReturn("mock");
         when(chatClient.stream(any(ChatCompletionRequest.class), any(ChatStreamControl.class), any()))
                 .thenThrow(new ModelProviderException("upstream down", true));
@@ -203,7 +206,7 @@ class ChatServiceTest {
     void shouldRejectUnknownProvider() {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5)).thenReturn(groundedOutcome());
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5)).thenReturn(groundedOutcome());
         chatProperties.setProvider("unsupported");
         when(chatClient.name()).thenReturn("mock");
 
@@ -219,7 +222,7 @@ class ChatServiceTest {
     void shouldStreamDeltasThenCitationsThenDone() {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5)).thenReturn(groundedOutcome());
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5)).thenReturn(groundedOutcome());
         when(chatClient.name()).thenReturn("mock");
         when(chatClient.stream(any(ChatCompletionRequest.class), any(ChatStreamControl.class), any()))
                 .thenAnswer(invocation -> {
@@ -246,9 +249,9 @@ class ChatServiceTest {
     void shouldStreamRefusalWhenRetrievalIsNotGrounded() {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5))
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5))
                 .thenReturn(new RetrievalOutcome(
-                        new RetrievalResponse("问题", "HYBRID", 3L, List.of(hit())), false, 0.2, 0));
+                        new RetrievalResponse("问题", "HYBRID", 3L, false, List.of(hit())), false, 0.2, 0));
         RecordingSink sink = new RecordingSink();
         AtomicChatStreamControl control = new AtomicChatStreamControl();
 
@@ -267,7 +270,7 @@ class ChatServiceTest {
     void shouldEmitErrorEventWhenLlmFailsInStreamingMode() {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5)).thenReturn(groundedOutcome());
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5)).thenReturn(groundedOutcome());
         when(chatClient.name()).thenReturn("mock");
         when(chatClient.stream(any(ChatCompletionRequest.class), any(ChatStreamControl.class), any()))
                 .thenThrow(new ModelProviderException("down", true));
@@ -286,7 +289,7 @@ class ChatServiceTest {
     void shouldCancelAndNotEmitErrorWhenSseClientDisconnects() {
         stubAskContext();
         when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
-        when(retrievalService.retrieveForChat(5L, 7L, "问题", 5)).thenReturn(groundedOutcome());
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5)).thenReturn(groundedOutcome());
         when(chatClient.name()).thenReturn("mock");
         when(chatClient.stream(any(ChatCompletionRequest.class), any(ChatStreamControl.class), any()))
                 .thenAnswer(invocation -> {
@@ -319,7 +322,7 @@ class ChatServiceTest {
 
     private RetrievalOutcome groundedOutcome() {
         return new RetrievalOutcome(
-                new RetrievalResponse("问题", "HYBRID", 1L, List.of(hit())), true, 0.9, 1);
+                new RetrievalResponse("问题", "HYBRID", 1L, true, List.of(hit())), true, 0.9, 1);
     }
 
     private RetrievalHit hit() {

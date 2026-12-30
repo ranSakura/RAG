@@ -2,16 +2,20 @@ package io.github.ransakura.rag.retrieval.service;
 
 import io.github.ransakura.rag.common.error.BizException;
 import io.github.ransakura.rag.common.error.ErrorCode;
+import io.github.ransakura.rag.common.trace.TraceContext;
 import io.github.ransakura.rag.config.RerankProperties;
 import io.github.ransakura.rag.config.RetrievalProperties;
 import io.github.ransakura.rag.document.mapper.DocumentMapper;
 import io.github.ransakura.rag.embedding.EmbeddingService;
 import io.github.ransakura.rag.embedding.ModelProviderException;
 import io.github.ransakura.rag.kb.service.KnowledgeBaseService;
+import io.github.ransakura.rag.observability.RagMetrics;
 import io.github.ransakura.rag.retrieval.dto.RetrievalHit;
 import io.github.ransakura.rag.retrieval.dto.RetrievalRequest;
 import io.github.ransakura.rag.retrieval.dto.RetrievalResponse;
+import io.github.ransakura.rag.retrieval.entity.RetrievalLog;
 import io.github.ransakura.rag.retrieval.enums.RetrievalMode;
+import io.github.ransakura.rag.retrieval.mapper.RetrievalLogMapper;
 import io.github.ransakura.rag.retrieval.rerank.RerankClient;
 import io.github.ransakura.rag.retrieval.rerank.RerankException;
 import io.github.ransakura.rag.retrieval.rerank.RerankResult;
@@ -44,17 +48,24 @@ public class RetrievalService {
     private final RetrievalProperties retrievalProperties;
     private final RerankProperties rerankProperties;
     private final RerankClient rerankClient;
+    private final RetrievalLogMapper retrievalLogMapper;
+    private final RagMetrics ragMetrics;
 
     public RetrievalResponse retrieve(Long kbId, Long userId, RetrievalRequest request) {
-        return doRetrieve(kbId, userId, request, false).response();
+        return doRetrieve(kbId, userId, request, null, false).response();
     }
 
     public RetrievalOutcome retrieveForChat(Long kbId, Long userId, String question, int topK) {
-        RetrievalRequest request = new RetrievalRequest(question, topK, RetrievalMode.HYBRID, null);
-        return doRetrieve(kbId, userId, request, true);
+        return retrieveForChat(kbId, userId, null, question, topK);
     }
 
-    private RetrievalOutcome doRetrieve(Long kbId, Long userId, RetrievalRequest request, boolean forChat) {
+    public RetrievalOutcome retrieveForChat(Long kbId, Long userId, Long sessionId, String question, int topK) {
+        RetrievalRequest request = new RetrievalRequest(question, topK, RetrievalMode.HYBRID, null);
+        return doRetrieve(kbId, userId, request, sessionId, true);
+    }
+
+    private RetrievalOutcome doRetrieve(Long kbId, Long userId, RetrievalRequest request,
+                                        Long sessionId, boolean forChat) {
         long startedAt = System.nanoTime();
         String query = request == null || request.query() == null ? "" : request.query().trim();
         if (query.isEmpty()) {
@@ -75,48 +86,91 @@ public class RetrievalService {
             throw new BizException(ErrorCode.MODEL_PROVIDER_ERROR, "Rerank 服务未启用");
         }
 
-        knowledgeBaseService.requireReadableForRetrieval(kbId, userId);
-        List<Long> readyIds = selectReadyDocumentIds(kbId);
-        if (readyIds.isEmpty()) {
-            RetrievalResponse response = new RetrievalResponse(query, mode.name(), elapsedMillis(startedAt), List.of());
-            return new RetrievalOutcome(response, false, 0.0, 0);
-        }
+        long metricStartedAt = System.nanoTime();
+        String metricOutcome = "error";
+        boolean groundedResult = false;
+        try {
+            knowledgeBaseService.requireReadableForRetrieval(kbId, userId);
+            List<Long> readyIds = selectReadyDocumentIds(kbId);
+            if (readyIds.isEmpty()) {
+                RetrievalResponse response = new RetrievalResponse(query, mode.name(), elapsedMillis(startedAt),
+                        false, List.of());
+                writeRetrievalLog(kbId, userId, sessionId, query, mode, rerank, topK, 0, response.latencyMs());
+                metricOutcome = "success";
+                return new RetrievalOutcome(response, false, 0.0, 0);
+            }
 
-        float[] queryVector = embedQuery(query);
-        int candidateSize = Math.max(topK, Math.max(1, retrievalProperties.getCandidateSize()));
-        List<EsChunkHit> vectorHits = List.of();
-        List<EsChunkHit> bm25Hits = List.of();
-        List<RetrievalCandidate> candidates;
+            float[] queryVector = embedQuery(query);
+            int candidateSize = Math.max(topK, Math.max(1, retrievalProperties.getCandidateSize()));
+            List<EsChunkHit> vectorHits = List.of();
+            List<EsChunkHit> bm25Hits = List.of();
+            List<RetrievalCandidate> candidates;
 
-        if (mode == RetrievalMode.VECTOR) {
-            vectorHits = esChunkSearcher.searchKnn(kbId, readyIds, queryVector, candidateSize);
-            candidates = vectorHits.stream()
-                    .sorted(Comparator.comparingDouble(EsChunkHit::score).reversed())
-                    .map(hit -> new RetrievalCandidate(hit, hit.score()))
-                    .collect(Collectors.toCollection(ArrayList::new));
-        } else {
-            bm25Hits = esChunkSearcher.searchBm25(kbId, readyIds, query, candidateSize);
-            vectorHits = esChunkSearcher.searchKnn(kbId, readyIds, queryVector, candidateSize);
-            candidates = RrfFusion.fuse(vectorHits, bm25Hits,
-                    retrievalProperties.getRrfK(), candidateSize);
-        }
+            if (mode == RetrievalMode.VECTOR) {
+                vectorHits = esChunkSearcher.searchKnn(kbId, readyIds, queryVector, candidateSize);
+                candidates = vectorHits.stream()
+                        .sorted(Comparator.comparingDouble(EsChunkHit::score).reversed())
+                        .map(hit -> new RetrievalCandidate(hit, hit.score()))
+                        .collect(Collectors.toCollection(ArrayList::new));
+            } else {
+                bm25Hits = esChunkSearcher.searchBm25(kbId, readyIds, query, candidateSize);
+                vectorHits = esChunkSearcher.searchKnn(kbId, readyIds, queryVector, candidateSize);
+                candidates = RrfFusion.fuse(vectorHits, bm25Hits,
+                        retrievalProperties.getRrfK(), candidateSize);
+            }
 
-        double topVectorScore = vectorHits.stream().mapToDouble(EsChunkHit::score).max().orElse(0.0);
-        boolean grounded = !candidates.isEmpty() && grounded(mode, bm25Hits, topVectorScore);
-        if (rerank && !candidates.isEmpty() && (!forChat || grounded)) {
-            candidates = applyRerank(query, candidates, topK);
-        }
+            double topVectorScore = vectorHits.stream().mapToDouble(EsChunkHit::score).max().orElse(0.0);
+            boolean hasRerank = rerank && !candidates.isEmpty();
+            boolean isGrounded;
+            if (hasRerank) {
+                candidates = applyRerank(query, candidates, topK);
+                double topRerankScore = candidates.stream().mapToDouble(RetrievalCandidate::score).max().orElse(0.0);
+                isGrounded = topRerankScore >= retrievalProperties.getMinRerankScore();
+            } else {
+                // 无 Rerank 时沿用：VECTOR 看向量阈值，HYBRID 看 BM25 是否命中或向量阈值。
+                isGrounded = !candidates.isEmpty() && grounded(mode, bm25Hits, topVectorScore);
+            }
 
-        List<RetrievalHit> hits = new ArrayList<>();
-        int limit = Math.min(topK, candidates.size());
-        for (int i = 0; i < limit; i++) {
-            RetrievalCandidate candidate = candidates.get(i);
-            hits.add(toRetrievalHit(i + 1, candidate.hit(), candidate.score()));
+            List<RetrievalHit> hits = new ArrayList<>();
+            int limit = Math.min(topK, candidates.size());
+            for (int i = 0; i < limit; i++) {
+                RetrievalCandidate candidate = candidates.get(i);
+                hits.add(toRetrievalHit(i + 1, candidate.hit(), candidate.score()));
+            }
+            RetrievalResponse response = new RetrievalResponse(query, mode.name(), elapsedMillis(startedAt),
+                    isGrounded, hits);
+            writeRetrievalLog(kbId, userId, sessionId, query, mode, rerank, topK, hits.size(), response.latencyMs());
+            log.info("检索完成 kbId={}, userId={}, mode={}, rerank={}, grounded={}, hits={}, topVectorScore={}, latencyMs={}",
+                    kbId, userId, mode, hasRerank, isGrounded, hits.size(), topVectorScore, response.latencyMs());
+            metricOutcome = "success";
+            groundedResult = isGrounded;
+            return new RetrievalOutcome(response, isGrounded, topVectorScore, bm25Hits.size());
+        } finally {
+            ragMetrics.recordRetrieval(mode.name(), rerank, forChat, groundedResult, metricOutcome,
+                    System.nanoTime() - metricStartedAt);
         }
-        RetrievalResponse response = new RetrievalResponse(query, mode.name(), elapsedMillis(startedAt), hits);
-        log.info("检索完成 kbId={}, userId={}, mode={}, hits={}, topVectorScore={}, latencyMs={}",
-                kbId, userId, mode, hits.size(), topVectorScore, response.latencyMs());
-        return new RetrievalOutcome(response, grounded, topVectorScore, bm25Hits.size());
+    }
+
+    private void writeRetrievalLog(Long kbId, Long userId, Long sessionId, String queryText,
+                                   RetrievalMode mode, boolean rerank, int topK, int hitCount, long latencyMs) {
+        try {
+            RetrievalLog entry = new RetrievalLog();
+            entry.setTraceId(TraceContext.currentTraceId());
+            entry.setKbId(kbId);
+            entry.setUserId(userId);
+            entry.setSessionId(sessionId);
+            entry.setQueryText(queryText);
+            entry.setMode(mode.name());
+            entry.setRerank(rerank);
+            entry.setTopK(topK);
+            entry.setLatencyMs((int) Math.min(Integer.MAX_VALUE, Math.max(0L, latencyMs)));
+            entry.setHitCount(hitCount);
+            retrievalLogMapper.insert(entry);
+        } catch (RuntimeException ex) {
+            ragMetrics.recordRetrievalAuditFailure();
+            log.warn("写入检索审计日志失败: kbId={}, userId={}, traceId={}", kbId, userId,
+                    TraceContext.currentTraceId(), ex);
+        }
     }
 
     private boolean grounded(RetrievalMode mode, List<EsChunkHit> bm25Hits, double topVectorScore) {

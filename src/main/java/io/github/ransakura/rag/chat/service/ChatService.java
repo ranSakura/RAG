@@ -26,6 +26,7 @@ import io.github.ransakura.rag.common.trace.TraceContext;
 import io.github.ransakura.rag.config.ChatProperties;
 import io.github.ransakura.rag.config.RetrievalProperties;
 import io.github.ransakura.rag.embedding.ModelProviderException;
+import io.github.ransakura.rag.observability.RagMetrics;
 import io.github.ransakura.rag.retrieval.dto.RetrievalHit;
 import io.github.ransakura.rag.retrieval.service.RetrievalOutcome;
 import io.github.ransakura.rag.retrieval.service.RetrievalService;
@@ -55,6 +56,7 @@ public class ChatService {
     private final ChatProperties chatProperties;
     private final RetrievalProperties retrievalProperties;
     private final ObjectMapper objectMapper;
+    private final RagMetrics ragMetrics;
 
     public void requireAskable(Long sessionId, Long userId) {
         chatSessionService.requireOwned(sessionId, userId);
@@ -62,53 +64,69 @@ public class ChatService {
 
     public ChatAskResponse ask(Long sessionId, Long userId, ChatAskRequest request) {
         long startedAt = System.nanoTime();
-        ChatSession session = chatSessionService.requireOwned(sessionId, userId);
-        String question = normalizeQuestion(request);
-        int topK = resolveTopK(request.topK());
-        List<ChatTurn> history = loadHistory(sessionId);
-        ChatMessage userMessage = saveUserMessage(sessionId, userId, question);
-        RetrievalOutcome outcome = retrievalService.retrieveForChat(
-                session.getKbId(), userId, question, topK);
-        if (!hasEvidence(outcome)) {
-            long latencyMs = elapsedMillis(startedAt);
-            String refusal = chatProperties.getRefusalText();
-            ChatMessage assistant = saveAssistantMessage(sessionId, userId, refusal,
-                    List.of(), 0, 0, null, latencyMs);
-            chatSessionMapper.touch(sessionId, TimeUtils.now());
-            return new ChatAskResponse(userMessage.getId(), assistant.getId(), refusal,
-                    List.of(), ChatUsage.zero(), latencyMs, null);
-        }
-        List<RetrievalHit> hits = outcome.response().hits();
-        ChatCompletionRequest completionRequest = chatPromptBuilder.build(hits, history, question);
-        ChatClient client = resolveClient();
-        StringBuilder answerBuffer = new StringBuilder();
-        ChatCompletionResult result;
+        String chatOutcome = "error";
         try {
-            result = client.stream(completionRequest, new AtomicChatStreamControl(), answerBuffer::append);
-        } catch (ModelProviderException ex) {
-            log.warn("模型服务调用失败: sessionId={}, provider={}", sessionId, chatProperties.getProvider(), ex);
-            throw new BizException(ErrorCode.MODEL_PROVIDER_ERROR, "模型服务调用失败");
+            ChatSession session = chatSessionService.requireOwned(sessionId, userId);
+            String question = normalizeQuestion(request);
+            int topK = resolveTopK(request.topK());
+            List<ChatTurn> history = loadHistory(sessionId);
+            ChatMessage userMessage = saveUserMessage(sessionId, userId, question);
+            RetrievalOutcome evidence = retrievalService.retrieveForChat(
+                    session.getKbId(), userId, sessionId, question, topK);
+            if (!hasEvidence(evidence)) {
+                long latencyMs = elapsedMillis(startedAt);
+                String refusal = chatProperties.getRefusalText();
+                ChatMessage assistant = saveAssistantMessage(sessionId, userId, refusal,
+                        List.of(), 0, 0, null, latencyMs);
+                chatSessionMapper.touch(sessionId, TimeUtils.now());
+                chatOutcome = "refusal";
+                return new ChatAskResponse(userMessage.getId(), assistant.getId(), refusal,
+                        List.of(), ChatUsage.zero(), latencyMs, null);
+            }
+            List<RetrievalHit> hits = evidence.response().hits();
+            ChatCompletionRequest completionRequest = chatPromptBuilder.build(hits, history, question);
+            ChatClient client = resolveClient();
+            StringBuilder answerBuffer = new StringBuilder();
+            ChatCompletionResult result;
+            String answer;
+            try {
+                result = client.stream(completionRequest, new AtomicChatStreamControl(), answerBuffer::append);
+                answer = finalAnswer(answerBuffer, result);
+            } catch (ModelProviderException ex) {
+                ragMetrics.recordLlmFailure(chatProperties.getModel());
+                log.warn("模型服务调用失败: sessionId={}, provider={}", sessionId, chatProperties.getProvider(), ex);
+                throw new BizException(ErrorCode.MODEL_PROVIDER_ERROR, "模型服务调用失败");
+            } catch (BizException ex) {
+                if (ex.getErrorCode() == ErrorCode.MODEL_PROVIDER_ERROR) {
+                    ragMetrics.recordLlmFailure(chatProperties.getModel());
+                }
+                throw ex;
+            }
+            ragMetrics.recordLlmSuccess(result.model(), result.promptTokens(), result.completionTokens());
+            List<ChatCitation> citations = CitationParser.parse(answer, hits);
+            long latencyMs = elapsedMillis(startedAt);
+            ChatMessage assistant = saveAssistantMessage(sessionId, userId, answer, citations,
+                    result.promptTokens(), result.completionTokens(), result.model(), latencyMs);
+            chatSessionMapper.touch(sessionId, TimeUtils.now());
+            chatOutcome = "success";
+            return new ChatAskResponse(
+                    userMessage.getId(),
+                    assistant.getId(),
+                    answer,
+                    citations,
+                    new ChatUsage(result.promptTokens(), result.completionTokens()),
+                    latencyMs,
+                    result.model()
+            );
+        } finally {
+            ragMetrics.recordChat(false, chatOutcome, System.nanoTime() - startedAt);
         }
-        String answer = finalAnswer(answerBuffer, result);
-        List<ChatCitation> citations = CitationParser.parse(answer, hits);
-        long latencyMs = elapsedMillis(startedAt);
-        ChatMessage assistant = saveAssistantMessage(sessionId, userId, answer, citations,
-                result.promptTokens(), result.completionTokens(), result.model(), latencyMs);
-        chatSessionMapper.touch(sessionId, TimeUtils.now());
-        return new ChatAskResponse(
-                userMessage.getId(),
-                assistant.getId(),
-                answer,
-                citations,
-                new ChatUsage(result.promptTokens(), result.completionTokens()),
-                latencyMs,
-                result.model()
-        );
     }
 
     public void askStream(Long sessionId, Long userId, ChatAskRequest request,
                           ChatStreamSink sink, ChatStreamControl control) {
         long startedAt = System.nanoTime();
+        String chatOutcome = "error";
         try {
             ChatSession session = chatSessionService.requireOwned(sessionId, userId);
             String question = normalizeQuestion(request);
@@ -116,27 +134,45 @@ public class ChatService {
             List<ChatTurn> history = loadHistory(sessionId);
             saveUserMessage(sessionId, userId, question);
             if (control.isCancelled()) {
+                chatOutcome = "cancelled";
                 return;
             }
-            RetrievalOutcome outcome = retrievalService.retrieveForChat(
-                    session.getKbId(), userId, question, topK);
-            if (!hasEvidence(outcome)) {
+            RetrievalOutcome evidence = retrievalService.retrieveForChat(
+                    session.getKbId(), userId, sessionId, question, topK);
+            if (!hasEvidence(evidence)) {
                 streamRefusal(sessionId, userId, sink, control, startedAt);
+                chatOutcome = control.isCancelled() ? "cancelled" : "refusal";
                 return;
             }
-            List<RetrievalHit> hits = outcome.response().hits();
+            List<RetrievalHit> hits = evidence.response().hits();
             ChatCompletionRequest completionRequest = chatPromptBuilder.build(hits, history, question);
             ChatClient client = resolveClient();
             StringBuilder answerBuffer = new StringBuilder();
-            ChatCompletionResult result = client.stream(completionRequest, control, delta -> {
-                if (control.isCancelled()) {
-                    throw new ModelProviderException("模型服务调用已取消", false);
+            ChatCompletionResult result;
+            String answer;
+            try {
+                result = client.stream(completionRequest, control, delta -> {
+                    if (control.isCancelled()) {
+                        throw new ModelProviderException("模型服务调用已取消", false);
+                    }
+                    answerBuffer.append(delta);
+                    sink.onDelta(delta);
+                });
+                answer = finalAnswer(answerBuffer, result);
+            } catch (ModelProviderException ex) {
+                if (!control.isCancelled()) {
+                    ragMetrics.recordLlmFailure(chatProperties.getModel());
                 }
-                answerBuffer.append(delta);
-                sink.onDelta(delta);
-            });
-            String answer = finalAnswer(answerBuffer, result);
+                throw ex;
+            } catch (BizException ex) {
+                if (!control.isCancelled() && ex.getErrorCode() == ErrorCode.MODEL_PROVIDER_ERROR) {
+                    ragMetrics.recordLlmFailure(chatProperties.getModel());
+                }
+                throw ex;
+            }
+            ragMetrics.recordLlmSuccess(result.model(), result.promptTokens(), result.completionTokens());
             if (control.isCancelled()) {
+                chatOutcome = "cancelled";
                 return;
             }
             List<ChatCitation> citations = CitationParser.parse(answer, hits);
@@ -147,17 +183,22 @@ public class ChatService {
             ChatUsage usage = new ChatUsage(result.promptTokens(), result.completionTokens());
             sink.onCitations(citations);
             sink.onDone(assistant.getId(), usage, latencyMs);
+            chatOutcome = "success";
         } catch (ChatStreamSinkException ex) {
             control.cancel();
+            chatOutcome = "cancelled";
             log.info("SSE 连接断开，停止对话: sessionId={}, userId={}", sessionId, userId);
         } catch (BizException ex) {
-            if (!control.isCancelled()) {
+            if (control.isCancelled()) {
+                chatOutcome = "cancelled";
+            } else {
                 log.warn("流式对话业务失败: sessionId={}, userId={}, code={}",
                         sessionId, userId, ex.getErrorCode().getCode(), ex);
                 emitStreamError(sink, control, ex.getErrorCode().getCode(), ex.getMessage());
             }
         } catch (ModelProviderException ex) {
             if (control.isCancelled()) {
+                chatOutcome = "cancelled";
                 log.info("模型服务调用已取消: sessionId={}, userId={}", sessionId, userId);
                 return;
             }
@@ -165,10 +206,13 @@ public class ChatService {
             emitStreamError(sink, control, ErrorCode.MODEL_PROVIDER_ERROR.getCode(), "模型服务调用失败");
         } catch (Exception ex) {
             if (control.isCancelled()) {
+                chatOutcome = "cancelled";
                 return;
             }
             log.error("流式对话异常: sessionId={}, userId={}", sessionId, userId, ex);
             emitStreamError(sink, control, ErrorCode.SYSTEM_ERROR.getCode(), "系统异常，请稍后重试");
+        } finally {
+            ragMetrics.recordChat(true, chatOutcome, System.nanoTime() - startedAt);
         }
     }
 

@@ -62,18 +62,21 @@ mybatis-plus:
     db-config:
       id-type: auto
 
-# Day 1 只暴露健康检查；后续按需增加到 Actuator 的哪些端点会在文档中同步。
+# 健康检查、info 与 Prometheus 抓取端点；不暴露其他 Actuator 端点。
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
   info:
     env:
       enabled: true
+  metrics:
+    tags:
+      application: rag-knowledge-base
 
 info:
   app:
@@ -129,8 +132,10 @@ app:
     max-top-k: 20
     candidate-size: ${RETRIEVAL_CANDIDATE_SIZE:20}
     rrf-k: ${RETRIEVAL_RRF_K:60}
-    # ES dense_vector cosine 得分阈值（(1 + cosine) / 2）；仅无 BM25 命中时用于判断问答是否有足够依据
+    # ES dense_vector cosine 得分阈值（(1 + cosine) / 2）；无 Rerank 命中时用于判断问答是否有足够依据
     min-vector-score: ${RETRIEVAL_MIN_VECTOR_SCORE:0.75}
+    # Rerank 生效时改用 Rerank 分数判定 grounding；HYBRID 的 BM25 命中不再直接视为有依据
+    min-rerank-score: ${RETRIEVAL_MIN_RERANK_SCORE:0.5}
   rerank:
     enabled: ${RERANK_ENABLED:false}
     base-url: ${RERANK_BASE_URL:}
@@ -143,8 +148,9 @@ app:
     api-key: ${LLM_API_KEY:}
     model: ${LLM_MODEL:}
     temperature: ${LLM_TEMPERATURE:0.2}
-    max-tokens: ${LLM_MAX_TOKENS:1024}
-    timeout-seconds: ${LLM_TIMEOUT_SECONDS:60}
+    # deepseek-flash 等思考模型会把 reasoning token 计入 max_tokens；默认 1024 容易在返回正文前截断。
+    max-tokens: ${LLM_MAX_TOKENS:4096}
+    timeout-seconds: ${LLM_TIMEOUT_SECONDS:120}
     history-rounds: ${LLM_HISTORY_ROUNDS:3}
     history-max-tokens: ${LLM_HISTORY_MAX_TOKENS:800}
     refusal-text: ${CHAT_REFUSAL_TEXT:知识库中没有足够依据}
@@ -152,6 +158,12 @@ app:
     mock-chunk-chars: ${LLM_MOCK_CHUNK_CHARS:8}
     mock-failure-count: ${LLM_MOCK_FAILURE_COUNT:0}
     sse-timeout-ms: ${CHAT_SSE_TIMEOUT_MS:120000}
+  observability:
+    # 超过该阈值的 SQL 记录 WARN + rag_database_slow_queries_total
+    slow-query-threshold-ms: ${OBSERVABILITY_SLOW_QUERY_THRESHOLD_MS:200}
+    # 只用于本地估算；默认 0，按实际供应商价格通过环境变量配置
+    llm-prompt-cost-per-million: ${OBSERVABILITY_LLM_PROMPT_COST_PER_MILLION:0}
+    llm-completion-cost-per-million: ${OBSERVABILITY_LLM_COMPLETION_COST_PER_MILLION:0}
 
 logging:
   pattern:

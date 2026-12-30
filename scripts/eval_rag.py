@@ -284,7 +284,7 @@ def load_dataset(path: Path, manifest: dict, chunk_counts: dict[str, int]) -> tu
     return entries, hashlib.sha256(raw).hexdigest()
 
 
-def api_retrieve(api: Api, token: str, kb_id: int, question: str, mode: str, top_k: int) -> tuple[list[dict], float]:
+def api_retrieve(api: Api, token: str, kb_id: int, question: str, mode: str, top_k: int) -> tuple[list[dict], float, bool]:
     payload: dict[str, Any] = {"query": question, "topK": top_k}
     if mode == "HYBRID_RERANK":
         payload["mode"] = "HYBRID"
@@ -298,7 +298,7 @@ def api_retrieve(api: Api, token: str, kb_id: int, question: str, mode: str, top
         payload=payload, timeout=180.0)
     latency_ms = round((time.perf_counter() - started) * 1000.0, 2)
     data = ensure_success(body, f"Retrieval mode={mode}")
-    return data.get("hits") or [], float(data.get("latencyMs") or latency_ms)
+    return data.get("hits") or [], float(data.get("latencyMs") or latency_ms), bool(data.get("grounded"))
 
 
 def score_retrieval(hits: list[dict], relevant_ids: set[str], top_k: int) -> dict:
@@ -507,10 +507,11 @@ def cmd_run(args: argparse.Namespace) -> int:
         record["relevant_corpus_refs"] = canonical_refs
 
         try:
-            hits, retrieval_latency = api_retrieve(
+            hits, retrieval_latency, retrieval_grounded = api_retrieve(
                 api, owner_token, kb_id, item["question"], args.mode, top_k)
             record["retrieval"] = {
                 "latency_ms": retrieval_latency,
+                "grounded": retrieval_grounded,
                 "hits": [
                     {
                         "refNo": hit.get("refNo"),
@@ -580,14 +581,33 @@ def cmd_run(args: argparse.Namespace) -> int:
 
         records.append(record)
         if "retrieval" in record and "hit_at_5" in record["retrieval"]:
-            extra = ""
+            extra = f" grounded={record['retrieval'].get('grounded')}"
             if args.with_answers and "answer" in record and "citation_precision" in record["answer"]:
-                extra = f" cit_prec={record['answer']['citation_precision']} refusal={record['answer'].get('refusal_detected')}"
+                extra += f" cit_prec={record['answer']['citation_precision']} refusal={record['answer'].get('refusal_detected')}"
             print(f"  {id_} hit@5={record['retrieval']['hit_at_5']} recall@5={record['retrieval']['recall_at_5']} mrr={record['retrieval']['mrr']}{extra}")
         else:
-            print(f"  {id_} retrieval_ok")
+            print(f"  {id_} retrieval_ok grounded={(record.get('retrieval') or {}).get('grounded')}")
 
     retrieval_records = [r for r in records if r["category"] in {"single_doc", "multi_doc"} and "hit_at_5" in (r.get("retrieval") or {})]
+    grounding_records = [
+        r for r in records
+        if r["category"] in {"single_doc", "multi_doc", "unanswerable"}
+        and "grounded" in (r.get("retrieval") or {})
+    ]
+    grounding_by_category: dict[str, dict[str, Any]] = {}
+    for category in ("single_doc", "multi_doc", "unanswerable"):
+        subset = [r for r in grounding_records if r["category"] == category]
+        if subset:
+            grounding_by_category[category] = {
+                "questions": len(subset),
+                "grounded": sum(1 for r in subset if r["retrieval"]["grounded"]),
+                "grounded_rate": round(
+                    sum(1 for r in subset if r["retrieval"]["grounded"]) / len(subset), 6),
+            }
+    tp = sum(1 for r in grounding_records if r["answerable"] and r["retrieval"]["grounded"])
+    fn = sum(1 for r in grounding_records if r["answerable"] and not r["retrieval"]["grounded"])
+    fp = sum(1 for r in grounding_records if not r["answerable"] and r["retrieval"]["grounded"])
+    tn = sum(1 for r in grounding_records if not r["answerable"] and not r["retrieval"]["grounded"])
     aggregate: dict[str, Any] = {
         "retrieval": {
             "evaluated_questions": len(retrieval_records),
@@ -597,6 +617,20 @@ def cmd_run(args: argparse.Namespace) -> int:
             "mrr": round(sum(r["retrieval"]["mrr"] for r in retrieval_records) / len(retrieval_records), 6) if retrieval_records else 0.0,
             "by_category": {},
             "latency": latency_stats([r["retrieval"]["latency_ms"] for r in records if "retrieval" in r and "latency_ms" in r["retrieval"]]),
+        },
+        "grounding": {
+            "evaluated_questions": len(grounding_records),
+            "expected_grounded": tp + fn,
+            "predicted_grounded": tp + fp,
+            "true_positive": tp,
+            "false_negative": fn,
+            "false_positive": fp,
+            "true_negative": tn,
+            "precision": round(tp / (tp + fp), 6) if (tp + fp) else None,
+            "recall": round(tp / (tp + fn), 6) if (tp + fn) else None,
+            "accuracy": round((tp + tn) / len(grounding_records), 6) if grounding_records else None,
+            "false_grounded_rate": round(fp / (fp + tn), 6) if (fp + tn) else None,
+            "by_category": grounding_by_category,
         },
         "permission": {
             "total_checks": len(permission_results),

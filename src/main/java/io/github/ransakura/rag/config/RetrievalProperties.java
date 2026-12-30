@@ -12,4 +12,5 @@ public class RetrievalProperties {
     private int candidateSize = 20;
     private int rrfK = 60;
     private double minVectorScore = 0.75;
+    private double minRerankScore = 0.5;
 }

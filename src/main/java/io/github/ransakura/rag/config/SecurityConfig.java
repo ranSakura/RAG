@@ -27,7 +27,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private static final String[] PUBLIC_GET_ENDPOINTS = {
-            "/actuator/health", "/actuator/info",
+            "/actuator/health", "/actuator/info", "/actuator/prometheus",
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
             "/doc.html", "/knife4j/**", "/webjars/**", "/favicon.ico"
     };

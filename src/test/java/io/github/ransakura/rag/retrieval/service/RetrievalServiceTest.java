@@ -8,9 +8,12 @@ import io.github.ransakura.rag.document.mapper.DocumentMapper;
 import io.github.ransakura.rag.embedding.EmbeddingService;
 import io.github.ransakura.rag.embedding.ModelProviderException;
 import io.github.ransakura.rag.kb.service.KnowledgeBaseService;
+import io.github.ransakura.rag.observability.RagMetrics;
 import io.github.ransakura.rag.retrieval.dto.RetrievalRequest;
 import io.github.ransakura.rag.retrieval.dto.RetrievalResponse;
+import io.github.ransakura.rag.retrieval.entity.RetrievalLog;
 import io.github.ransakura.rag.retrieval.enums.RetrievalMode;
+import io.github.ransakura.rag.retrieval.mapper.RetrievalLogMapper;
 import io.github.ransakura.rag.retrieval.rerank.RerankClient;
 import io.github.ransakura.rag.retrieval.rerank.RerankResult;
 import io.github.ransakura.rag.search.EsChunkHit;
@@ -18,6 +21,7 @@ import io.github.ransakura.rag.search.EsChunkSearcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -25,6 +29,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,6 +56,10 @@ class RetrievalServiceTest {
     private EsChunkSearcher esChunkSearcher;
     @Mock
     private RerankClient rerankClient;
+    @Mock
+    private RetrievalLogMapper retrievalLogMapper;
+    @Mock
+    private RagMetrics ragMetrics;
 
     private RetrievalProperties retrievalProperties;
     private RerankProperties rerankProperties;
@@ -62,7 +71,8 @@ class RetrievalServiceTest {
         retrievalProperties.setCandidateSize(3);
         rerankProperties = new RerankProperties();
         retrievalService = new RetrievalService(knowledgeBaseService, documentMapper,
-                embeddingService, esChunkSearcher, retrievalProperties, rerankProperties, rerankClient);
+                embeddingService, esChunkSearcher, retrievalProperties, rerankProperties, rerankClient,
+                retrievalLogMapper, ragMetrics);
     }
 
     @Test
@@ -81,7 +91,9 @@ class RetrievalServiceTest {
         assertEquals("10:0", response.hits().get(0).chunkId());
         assertEquals("A", response.hits().get(0).documentName());
         assertEquals(0.9, response.hits().get(0).score(), 1e-9);
+        assertTrue(response.grounded());
         verify(esChunkSearcher, never()).searchBm25(anyLong(), anyList(), anyString(), anyInt());
+        verify(ragMetrics).recordRetrieval(eq("VECTOR"), eq(false), eq(false), eq(true), eq("success"), anyLong());
     }
 
     @Test
@@ -178,7 +190,64 @@ class RetrievalServiceTest {
         assertEquals("20:0", response.hits().get(0).chunkId());
         assertEquals(0.95, response.hits().get(0).score(), 1e-9);
         assertEquals("10:0", response.hits().get(1).chunkId());
+        assertTrue(response.grounded());
         verify(rerankClient).rerank(eq("查询"), anyList(), eq(2));
+    }
+
+    @Test
+    void shouldUseRerankScoreInsteadOfBm25PresenceForChatGrounding() {
+        rerankProperties.setEnabled(true);
+        stubReadyDocuments();
+        when(embeddingService.embedAll(anyList())).thenReturn(List.of(new float[]{0.1f}));
+        when(esChunkSearcher.searchBm25(eq(5L), eq(List.of(1L, 2L)), eq("查询"), anyInt()))
+                .thenReturn(List.of(hit("10:0", 10L, "A", 4.0)));
+        when(esChunkSearcher.searchKnn(eq(5L), eq(List.of(1L, 2L)), any(float[].class), anyInt()))
+                .thenReturn(List.of());
+        when(rerankClient.rerank(eq("查询"), anyList(), eq(1)))
+                .thenReturn(List.of(new RerankResult(0, 0.4)));
+
+        RetrievalOutcome outcome = retrievalService.retrieveForChat(5L, 7L, "查询", 2);
+
+        assertFalse(outcome.grounded());
+        assertFalse(outcome.response().grounded());
+        verify(rerankClient).rerank(eq("查询"), anyList(), eq(1));
+    }
+
+    @Test
+    void shouldPersistRetrievalAuditLog() {
+        stubReadyDocuments();
+        when(embeddingService.embedAll(anyList())).thenReturn(List.of(new float[]{0.1f}));
+        when(esChunkSearcher.searchKnn(eq(5L), eq(List.of(1L, 2L)), any(float[].class), anyInt()))
+                .thenReturn(List.of(hit("10:0", 10L, "A", 0.9)));
+
+        retrievalService.retrieve(5L, 7L, new RetrievalRequest("查询", 2, RetrievalMode.VECTOR, false));
+
+        ArgumentCaptor<RetrievalLog> captor = ArgumentCaptor.forClass(RetrievalLog.class);
+        verify(retrievalLogMapper).insert(captor.capture());
+        RetrievalLog saved = captor.getValue();
+        assertEquals(5L, saved.getKbId());
+        assertEquals(7L, saved.getUserId());
+        assertNull(saved.getSessionId());
+        assertEquals("查询", saved.getQueryText());
+        assertEquals("VECTOR", saved.getMode());
+        assertFalse(saved.getRerank());
+        assertEquals(2, saved.getTopK());
+        assertEquals(1, saved.getHitCount());
+    }
+
+    @Test
+    void shouldKeepRetrievalSuccessfulWhenAuditInsertFails() {
+        stubReadyDocuments();
+        when(embeddingService.embedAll(anyList())).thenReturn(List.of(new float[]{0.1f}));
+        when(esChunkSearcher.searchKnn(eq(5L), eq(List.of(1L, 2L)), any(float[].class), anyInt()))
+                .thenReturn(List.of(hit("10:0", 10L, "A", 0.9)));
+        when(retrievalLogMapper.insert(any(RetrievalLog.class))).thenThrow(new RuntimeException("db down"));
+
+        RetrievalResponse response = retrievalService.retrieve(5L, 7L,
+                new RetrievalRequest("查询", 2, RetrievalMode.VECTOR, false));
+
+        assertEquals(1, response.hits().size());
+        verify(ragMetrics).recordRetrievalAuditFailure();
     }
 
     @Test

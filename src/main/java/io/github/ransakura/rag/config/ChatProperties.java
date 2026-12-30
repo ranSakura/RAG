@@ -12,8 +12,8 @@ public class ChatProperties {
     private String apiKey = "";
     private String model = "";
     private double temperature = 0.2;
-    private int maxTokens = 1024;
-    private int timeoutSeconds = 60;
+    private int maxTokens = 4096;
+    private int timeoutSeconds = 120;
     private int historyRounds = 3;
     private int historyMaxTokens = 800;
     private String refusalText = "知识库中没有足够依据";

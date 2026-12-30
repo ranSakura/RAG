@@ -3,7 +3,7 @@
 
 Verifies the Day 2 ingest slice end to end:
   health -> auth -> PRIVATE KB -> Markdown upload with UTF-8 BOM -> READY ->
-  chunks API + Elasticsearch consistency (cjk analyzer) -> PDF upload -> READY ->
+  chunks API + Elasticsearch consistency (IK analyzer) -> PDF upload -> READY ->
   whitespace-only Markdown fails -> repair stored file + reindex -> READY ->
   duplicate RabbitMQ message idempotency -> READY Markdown reindex ->
   DELETE cleanup -> private-KB permission check.
@@ -472,12 +472,19 @@ def main() -> int:
     )
     status, raw = runner.es_request("GET", "/kb_chunks/_mapping")
     analyzer = None
+    search_analyzer = None
     if status == 200:
         try:
             analyzer = json.loads(raw)["kb_chunks"]["mappings"]["properties"]["content"].get("analyzer")
+            search_analyzer = json.loads(raw)["kb_chunks"]["mappings"]["properties"]["content"].get("search_analyzer")
         except (json.JSONDecodeError, KeyError, TypeError):
             analyzer = None
-    runner.check("Elasticsearch content analyzer is cjk", analyzer == "cjk", f"analyzer={analyzer}")
+            search_analyzer = None
+    runner.check(
+        "Elasticsearch content uses IK analyzer (ik_max_word index / ik_smart search)",
+        analyzer == "ik_max_word" and search_analyzer == "ik_smart",
+        f"analyzer={analyzer}, search_analyzer={search_analyzer}",
+    )
 
     # 4. PDF upload and page-aware chunking
     pdf_bytes = build_minimal_pdf("Day 2 acceptance PDF for RAG ingest pipeline.")

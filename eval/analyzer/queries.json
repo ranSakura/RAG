@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "description": "Fixed query set for the cjk vs ik_max_word analyzer A/B test. Do not change after running the baseline.",
+  "topK": 5,
+  "queries": [
+    {
+      "id": "q01",
+      "question": "BM25 如何平衡词频和文档长度？",
+      "relevant_documents": ["01-bm25-basics.md"]
+    },
+    {
+      "id": "q02",
+      "question": "BM25 的 k1 和 b 参数有什么作用？",
+      "relevant_documents": ["01-bm25-basics.md"]
+    },
+    {
+      "id": "q03",
+      "question": "cjk 分析器如何切分中文？",
+      "relevant_documents": ["02-cjk-analyzer.md"]
+    },
+    {
+      "id": "q04",
+      "question": "IK 的 ik_max_word 和 ik_smart 有什么区别？",
+      "relevant_documents": ["03-ik-analyzer.md"]
+    },
+    {
+      "id": "q05",
+      "question": "安装 IK 插件为什么要求版本匹配？",
+      "relevant_documents": ["03-ik-analyzer.md"]
+    },
+    {
+      "id": "q06",
+      "question": "dense_vector 如何使用余弦相似度？",
+      "relevant_documents": ["04-dense-vector-knn.md"]
+    },
+    {
+      "id": "q07",
+      "question": "kNN 检索为什么是近似的？",
+      "relevant_documents": ["04-dense-vector-knn.md"]
+    },
+    {
+      "id": "q08",
+      "question": "RRF 的融合公式和 k 参数是什么？",
+      "relevant_documents": ["05-rrf-fusion.md"]
+    },
+    {
+      "id": "q09",
+      "question": "切块时如何选择大小、overlap 和标题路径？",
+      "relevant_documents": ["06-chunking.md"]
+    },
+    {
+      "id": "q10",
+      "question": "混合检索为什么需要 BM25 和向量两路召回？",
+      "relevant_documents": ["07-hybrid-retrieval.md"]
+    },
+    {
+      "id": "q11",
+      "question": "消息重复消费时如何保证幂等？",
+      "relevant_documents": ["08-idempotency.md"]
+    },
+    {
+      "id": "q12",
+      "question": "Outbox 本地消息表解决什么问题，不能解决什么？",
+      "relevant_documents": ["09-outbox.md"]
+    },
+    {
+      "id": "q13",
+      "question": "RabbitMQ 发布确认和 return 回调有什么区别？",
+      "relevant_documents": ["10-rabbitmq-confirm.md"]
+    },
+    {
+      "id": "q14",
+      "question": "SSE 回答的事件顺序是什么？",
+      "relevant_documents": ["11-sse-streaming.md"]
+    },
+    {
+      "id": "q15",
+      "question": "客户端断开后流式回答怎么处理？",
+      "relevant_documents": ["11-sse-streaming.md"]
+    },
+    {
+      "id": "q16",
+      "question": "引用编号如何解析、校验和去重？",
+      "relevant_documents": ["12-citations.md"]
+    },
+    {
+      "id": "q17",
+      "question": "没有检索到依据时应该怎么回答？",
+      "relevant_documents": ["13-refusal.md"]
+    },
+    {
+      "id": "q18",
+      "question": "私有知识库无权限访问返回什么错误码？",
+      "relevant_documents": ["14-jwt-permissions.md"]
+    },
+    {
+      "id": "q19",
+      "question": "多轮对话历史如何截断和持久化？",
+      "relevant_documents": ["15-session-history.md"]
+    },
+    {
+      "id": "q20",
+      "question": "用户消息和助手消息分别什么时候写入数据库？",
+      "relevant_documents": ["15-session-history.md"]
+    },
+    {
+      "id": "q21",
+      "question": "Embedding 服务如何分批和重试？",
+      "relevant_documents": ["16-embedding-provider.md"]
+    },
+    {
+      "id": "q22",
+      "question": "BGE-M3 的输出维度是多少？",
+      "relevant_documents": ["16-embedding-provider.md"]
+    },
+    {
+      "id": "q23",
+      "question": "Hit@5 和 MRR 如何计算？",
+      "relevant_documents": ["17-evaluation-metrics.md"]
+    },
+    {
+      "id": "q24",
+      "question": "Elasticsearch 索引的 _id 是什么格式？",
+      "relevant_documents": ["18-es-index-mapping.md"]
+    },
+    {
+      "id": "q25",
+      "question": "修改 ES 字段 analyzer 后为什么要重建索引？",
+      "relevant_documents": ["18-es-index-mapping.md"]
+    },
+    {
+      "id": "q26",
+      "question": "DeepSeek 调用时 stream_options 有什么用？",
+      "relevant_documents": ["19-llm-openai-compatible.md"]
+    },
+    {
+      "id": "q27",
+      "question": "Rerank 在检索流程中放在哪一步？",
+      "relevant_documents": ["20-rerank.md"]
+    },
+    {
+      "id": "q28",
+      "question": "cjk 分析器与 IK 分析器在分词方式上有什么区别？",
+      "relevant_documents": ["02-cjk-analyzer.md", "03-ik-analyzer.md"]
+    },
+    {
+      "id": "q29",
+      "question": "BM25 和 kNN 的检索原理分别是什么？",
+      "relevant_documents": ["01-bm25-basics.md", "04-dense-vector-knn.md"]
+    },
+    {
+      "id": "q30",
+      "question": "RRF 融合与 Rerank 重排的目的有何不同？",
+      "relevant_documents": ["05-rrf-fusion.md", "20-rerank.md"]
+    }
+  ]
+}

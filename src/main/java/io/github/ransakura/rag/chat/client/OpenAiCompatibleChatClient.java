@@ -217,6 +217,7 @@ public class OpenAiCompatibleChatClient implements ChatClient {
         root.put("temperature", properties.getTemperature());
         root.put("max_tokens", properties.getMaxTokens());
         root.put("stream", true);
+        root.putObject("stream_options").put("include_usage", true);
         try {
             return objectMapper.writeValueAsString(root);
         } catch (JsonProcessingException ex) {

@@ -204,8 +204,12 @@ public class EsChunkIndexer {
         propertiesNode.putObject("kbId").put("type", "long");
         propertiesNode.putObject("documentId").put("type", "long");
         propertiesNode.putObject("chunkIndex").put("type", "integer");
-        propertiesNode.putObject("documentName").put("type", "text").put("analyzer", "cjk");
-        propertiesNode.putObject("content").put("type", "text").put("analyzer", "cjk");
+        // Requires the analysis-ik plugin (version must match the Elasticsearch cluster).
+        // Index with fine-grained tokens for recall; search with coarse-grained tokens for precision.
+        propertiesNode.putObject("documentName").put("type", "text")
+                .put("analyzer", "ik_max_word").put("search_analyzer", "ik_smart");
+        propertiesNode.putObject("content").put("type", "text")
+                .put("analyzer", "ik_max_word").put("search_analyzer", "ik_smart");
         propertiesNode.putObject("contentEmbedding")
                 .put("type", "dense_vector")
                 .put("dims", embeddingProperties.getDimensions())

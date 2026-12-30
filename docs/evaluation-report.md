@@ -1,7 +1,7 @@
 # 分词器 A/B 评测报告（cjk vs IK Analyzer）
 
 > 日期：2026-12-30 · 代码提交：`79687a5` · 范围：**仅检索侧的分词器 A/B 评测与真实 Embedding / LLM 接入验证**。
-> 本文不是完整 Day 5 评测：没有做答案质量、引用准确率、拒答正确率的 LLM 评测，也没有 Rerank 真实服务对比。
+> 本文保留 cjk → IK 的 A/B 实验与接入验证记录；**完整 Day 5 评测（60 题检索/回答质量、真实 Rerank 检索对比、集成测试与 CI）见 [day5-report.md](day5-report.md)**。本文不包含答案质量评测，也不把 Rerank 作为已验证结论。
 
 ## 1. 结论
 
@@ -89,7 +89,7 @@ IK 的词边界更接近中文词语，这是本次 q21 改善的合理机制；
 - LLM：DeepSeek `deepseek-flash` 已通过真实非流式问答与 SSE 路径验证。`OpenAiCompatibleChatClient` 请求新增 `stream_options.include_usage=true`，可拿到 usage。
 - 真实 RAG 非流式冒烟（KB 19，q01）：回答正确引用 `[1]`，citation 指向 `27:0`（`01-bm25-basics.md` 的 BM25 基础段），usage = prompt 840 / completion 253，`latencyMs=1887`，`model=deepseek-flash`。原始记录在工作区 `.tmp/rag-real-chat-smoke.json`（不入库）。
 - 使用真实 BGE-M3 + DeepSeek 配置后，Day 2 / Day 3 / Day 4 验收脚本分别重跑：`35/35`、`14/14`、`27/27`。
-- **Rerank 仍未接真实服务**；`RERANK_ENABLED=false`。
+- **本报告 A/B 阶段 Rerank 未启用**；后续 Day 5 已用真实 SiliconFlow `BAAI/bge-reranker-v2-m3` 做过检索对比（检索 Hit@5 0.833333 → 0.904762），但未做带答案评测，最终本地配置保持 `RERANK_ENABLED=false`。详见 [day5-report.md](day5-report.md)。
 
 ## 6. 复现命令
 
@@ -115,5 +115,5 @@ IK 插件不属于仓库依赖，需按 ES 版本单独安装（本机 ES 8.11.4
 - 语料和问题都是为本次分词器 A/B 合成的小规模数据，**不是用户真实语料**；每条问题只有一个或两个标注文档，指标方差大。
 - 只改了分词器，BM25 的 k1/b、候选数、RRF k、topK、grounding 阈值 0.75 均未调参；`api_hybrid` 已饱和，无法体现排序差异。
 - 只做单次运行；延迟变化包含机器负载噪声（本机 Docker/ES 与应用同机），不能作为性能提升证据。
-- 未做答案质量、引用准确率、拒答正确率或 LLM 成本评测；`docs/evaluation-report.md` 只覆盖检索侧分词器实验与接入冒烟。
+- 本报告不做答案质量、引用准确率、拒答正确率或 LLM 成本评测；这些已由 [day5-report.md](day5-report.md) 的固定 60 题实验覆盖，但仍为小规模合成集与规则指标。
 - `kb_retrieval_log` 仍未写入；脚本把每次运行的 hits、分数与延迟保存在结果 JSON 中，未写数据库。

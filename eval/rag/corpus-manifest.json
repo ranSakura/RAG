@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "created_at": "2026-12-30",
+  "source_commit": "bb82b0e3132914b5654a3b9b829cbbd9d43c47bd",
+  "document_count": 28,
+  "total_chars": 333573,
+  "documents": [
+    {
+      "file": "01-readme.md",
+      "title": "README",
+      "source_file": "README.md",
+      "source_section": "whole file",
+      "chars": 23667,
+      "sha256": "16a03f0c92413d66f309efe76961035f2402fcf6a331427963a0920ba1517c63"
+    },
+    {
+      "file": "02-architecture.md",
+      "title": "Architecture",
+      "source_file": "docs/architecture.md",
+      "source_section": "whole file",
+      "chars": 37374,
+      "sha256": "22dc63de5794d96588687711a0c41a4864573a49c13f7ecbbf036780b0f829ae"
+    },
+    {
+      "file": "03-api.md",
+      "title": "API",
+      "source_file": "docs/api.md",
+      "source_section": "whole file",
+      "chars": 38942,
+      "sha256": "2f49af9f8f3b05096ba4bfb8216e43d4808fa8482848501231a1ecd02a5e03fc"
+    },
+    {
+      "file": "04-data-model.md",
+      "title": "Data model",
+      "source_file": "docs/data-model.md",
+      "source_section": "whole file",
+      "chars": 27816,
+      "sha256": "fe3d4c0620a78c2d9baf6efa9b03e6dc22269adef6f0d823e3eec7517841b5cb"
+    },
+    {
+      "file": "05-day1-report.md",
+      "title": "Day 1 report",
+      "source_file": "docs/day1-report.md",
+      "source_section": "whole file",
+      "chars": 7688,
+      "sha256": "a2749c2de605e3fa89b4b98dfb3f0d629e1a5371497663a941310f6dfe4384f1"
+    },
+    {
+      "file": "06-day2-report.md",
+      "title": "Day 2 report",
+      "source_file": "docs/day2-report.md",
+      "source_section": "whole file",
+      "chars": 8509,
+      "sha256": "9aa612e07431a400a57ca218a34c66cbf015c5e872256f7e54418fc16ae41962"
+    },
+    {
+      "file": "07-day3-report.md",
+      "title": "Day 3 report",
+      "source_file": "docs/day3-report.md",
+      "source_section": "whole file",
+      "chars": 12782,
+      "sha256": "5bd57e541fc7c679e735212da75d44ac13e2fccb3d46bcc4a2077f753254ec6c"
+    },
+    {
+      "file": "08-day4-report.md",
+      "title": "Day 4 report",
+      "source_file": "docs/day4-report.md",
+      "source_section": "whole file",
+      "chars": 19179,
+      "sha256": "a26db64342607516d8bf8aa784dc17f2775c54bcace9977e580808c0a4326df7"
+    },
+    {
+      "file": "09-resume-project.md",
+      "title": "Resume project notes",
+      "source_file": "docs/resume-project.md",
+      "source_section": "whole file",
+      "chars": 23625,
+      "sha256": "7a7eb06bdeb8b140258b90ec729ce9619311ecc934332d700c27ddfd0642df77"
+    },
+    {
+      "file": "10-analyzer-evaluation-report.md",
+      "title": "Analyzer evaluation report",
+      "source_file": "docs/evaluation-report.md",
+      "source_section": "whole file",
+      "chars": 5504,
+      "sha256": "1d362dfc53e4467a9028680d06ffa11ab28856c70798b273a4cf97f3cce6a291"
+    },
+    {
+      "file": "11-learning-rag-map.md",
+      "title": "Learning guide: RAG map",
+      "source_file": "docs/learning-guide.md",
+      "source_section": "2. RAG 最小知识地图（先建立框架，后面逐日填充）",
+      "chars": 1950,
+      "sha256": "279cb71874b6476cb0cba89bb2d1f00f76180515ab169b1e0b6ca3a240655c49"
+    },
+    {
+      "file": "12-learning-day1-environment.md",
+      "title": "Learning guide: Day 1 environment",
+      "source_file": "docs/learning-guide.md",
+      "source_section": "3. Day 1 环境与启动",
+      "chars": 4078,
+      "sha256": "98de0ee5c73d10a187c2081cebf45e611a45876196a09926f27946d1e74f26ec"
+    },
+    {
+      "file": "13-learning-day1-flows.md",
+      "title": "Learning guide: Day 1 flows",
+      "source_file": "docs/learning-guide.md",
+      "source_section": "4. Day 1 功能流程逐条拆解",
+      "chars": 7982,
+      "sha256": "22039f1777258ac5533db6d32081f2dcd3bbae28f0a82d3d1cd22619afbec3ff"
+    },
+    {
+      "file": "14-learning-day2-ingest.md",
+      "title": "Learning guide: Day 2 ingest",
+      "source_file": "docs/learning-guide.md",
+      "source_section": "6. Day 2 异步入库链路（已实现）",
+      "chars": 23714,
+      "sha256": "3a04942233eae3dad42e6bac5193993a91942b61372e5d29a75095e3e896f8b6"
+    },
+    {
+      "file": "15-learning-day3-retrieval.md",
+      "title": "Learning guide: Day 3 retrieval",
+      "source_file": "docs/learning-guide.md",
+      "source_section": "7. Day 3 检索（已实现）",
+      "chars": 11757,
+      "sha256": "599d1bd6adbacaee3bb5925290ea8898498e81ba1868f4de4d39b0a8521b2340"
+    },
+    {
+      "file": "16-learning-day4-chat.md",
+      "title": "Learning guide: Day 4 chat",
+      "source_file": "docs/learning-guide.md",
+      "source_section": "8. Day 4 对话（已实现）",
+      "chars": 18184,
+      "sha256": "a060275178fabc4a0204a13b3b78517b612cfa705a2ffb85b466302332c741c9"
+    },
+    {
+      "file": "17-learning-day5-plan.md",
+      "title": "Learning guide: Day 5 plan",
+      "source_file": "docs/learning-guide.md",
+      "source_section": "9. Day 5+ 规划与难点（原计划；2026-12-30 已部分推进）",
+      "chars": 5509,
+      "sha256": "413bf61e305b64936c72a53a86f9c72bb61050f98f01271e7cf1fe4e768cfb99"
+    },
+    {
+      "file": "18-backend-http-rest.md",
+      "title": "Backend: HTTP, REST, Result",
+      "source_file": "docs/backend-fundamentals.md",
+      "source_section": "2. HTTP、REST 与统一响应",
+      "chars": 3551,
+      "sha256": "ae678fd13784bd7a6395d9c55258cf845bca17c4151a7427bbd4ac79d80decbc"
+    },
+    {
+      "file": "19-backend-spring-mvc.md",
+      "title": "Backend: Spring Boot and MVC",
+      "source_file": "docs/backend-fundamentals.md",
+      "source_section": "3. Spring Boot 与 Spring MVC",
+      "chars": 8815,
+      "sha256": "e8d700c451793aebfac7aed8355954f4866137024580d77ec79d3670fc735c49"
+    },
+    {
+      "file": "20-backend-database.md",
+      "title": "Backend: database, SQL, indexes",
+      "source_file": "docs/backend-fundamentals.md",
+      "source_section": "4. 数据库、SQL 与索引",
+      "chars": 5320,
+      "sha256": "91e1f406071bb6790e4e54d2d33ba55c863949d6b3b1dcb077c0f7e26cfb21a6"
+    },
+    {
+      "file": "21-backend-auth.md",
+      "title": "Backend: authentication and security",
+      "source_file": "docs/backend-fundamentals.md",
+      "source_section": "5. 认证、授权与安全",
+      "chars": 5198,
+      "sha256": "76ac783e299b7750027a0cab1016275c8d144ad0cd69500cd2ba14cf6a2c8baf"
+    },
+    {
+      "file": "22-backend-validation.md",
+      "title": "Backend: validation, exceptions, traceId",
+      "source_file": "docs/backend-fundamentals.md",
+      "source_section": "6. 参数校验、异常与 traceId",
+      "chars": 4421,
+      "sha256": "f39631d13dca5521dd68683167e57b4a153bce18927b2a8630e657c68971e100"
+    },
+    {
+      "file": "23-backend-testing.md",
+      "title": "Backend: tests, integration, acceptance",
+      "source_file": "docs/backend-fundamentals.md",
+      "source_section": "10. 测试：单元、集成、验收",
+      "chars": 8237,
+      "sha256": "f0ba134d75784b3d9cc36233f435d093089a1e5c25c33c66253348ad505f8abe"
+    },
+    {
+      "file": "24-backend-concepts.md",
+      "title": "Backend: Day 2–4 core concepts",
+      "source_file": "docs/backend-fundamentals.md",
+      "source_section": "11. Day 2–Day 4 已实现的基础概念",
+      "chars": 15024,
+      "sha256": "f186a09d73a39d3ed5dfe02f667ce67867d77d6cc4b52daa78577178abd8b7d8"
+    },
+    {
+      "file": "25-tech-bm25-vector-rrf.md",
+      "title": "Technical notes: BM25, kNN, RRF, hybrid retrieval",
+      "source_file": "eval/analyzer/corpus",
+      "source_section": "01-bm25-basics.md,04-dense-vector-knn.md,05-rrf-fusion.md,07-hybrid-retrieval.md",
+      "chars": 937,
+      "sha256": "d5ea781ee7cc88d5ba5603870bcdcfb5eb3f1a54d302322acb8bb4e82c26360b"
+    },
+    {
+      "file": "26-tech-analyzers-indexing-chunking.md",
+      "title": "Technical notes: analyzers, chunking, ES indexing",
+      "source_file": "eval/analyzer/corpus",
+      "source_section": "02-cjk-analyzer.md,03-ik-analyzer.md,06-chunking.md,18-es-index-mapping.md",
+      "chars": 944,
+      "sha256": "b35b51e5a07ea5c9a24db44dc2be3bec5567a8140febff31f07a7354fc50d63f"
+    },
+    {
+      "file": "27-tech-reliability-llm.md",
+      "title": "Technical notes: reliability, SSE, refusals, LLM client",
+      "source_file": "eval/analyzer/corpus",
+      "source_section": "08-idempotency.md,09-outbox.md,10-rabbitmq-confirm.md,11-sse-streaming.md,13-refusal.md,19-llm-openai-compatible.md",
+      "chars": 1456,
+      "sha256": "e4852a02ba976bdfb30c3e536c0deb6f3ec78b94ac4016de86427a582c0dc88d"
+    },
+    {
+      "file": "28-tech-citations-sessions-eval.md",
+      "title": "Technical notes: citations, auth, sessions, eval, rerank",
+      "source_file": "eval/analyzer/corpus",
+      "source_section": "12-citations.md,14-jwt-permissions.md,15-session-history.md,16-embedding-provider.md,17-evaluation-metrics.md,20-rerank.md",
+      "chars": 1410,
+      "sha256": "7f9edc80c5eb296385b4fb529df2749e5eec1382c95d72348005ec978a7fe7e1"
+    }
+  ]
+}

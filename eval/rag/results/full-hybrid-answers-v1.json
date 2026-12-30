@@ -1,0 +1,5250 @@
+{
+  "label": "full-hybrid-answers-v1",
+  "generated_at": "2026-12-30T12:32:03.204086+00:00",
+  "base_url": "http://127.0.0.1:8080",
+  "kb_id": 24,
+  "mode": "HYBRID",
+  "top_k": 5,
+  "with_answers": true,
+  "source_commit": "bb82b0e3132914b5654a3b9b829cbbd9d43c47bd",
+  "corpus_sha256": "25d5a0aa11708718905d2e8ab49f73775686cf30a232b19c97636bbae3bd0bdf",
+  "manifest_sha256": "8fb5c0429761e19f587b63f1fe3a18af6df09a3bbcaa9d80cb9f2a04a0c1dd99",
+  "dataset_sha256": "8b024f6edfc9f06b0274c1a7b2404237532e9dbc94b41e146961bbc6078c4bf6",
+  "embedding_provider": "openai",
+  "embedding_model": "BAAI/bge-m3",
+  "llm_provider": "openai",
+  "llm_model": "deepseek-flash",
+  "probe_session_id": 15,
+  "aggregate": {
+    "retrieval": {
+      "evaluated_questions": 42,
+      "answerable_questions": 42,
+      "hit_at_5": 0.833333,
+      "recall_at_5": 0.761905,
+      "mrr": 0.586905,
+      "by_category": {
+        "single_doc": {
+          "questions": 30,
+          "hit_at_5": 0.866667,
+          "recall_at_5": 0.866667,
+          "mrr": 0.620556
+        },
+        "multi_doc": {
+          "questions": 12,
+          "hit_at_5": 0.75,
+          "recall_at_5": 0.5,
+          "mrr": 0.502778
+        }
+      },
+      "latency": {
+        "count": 56,
+        "avg_ms": 276.62,
+        "p50_ms": 263.0,
+        "p95_ms": 381.0
+      }
+    },
+    "permission": {
+      "total_checks": 4,
+      "passed": 4,
+      "checks": {
+        "retrieval_non_owner": {
+          "passed": true
+        },
+        "create_session_non_owner": {
+          "passed": true
+        },
+        "list_messages_non_owner": {
+          "passed": true
+        },
+        "ask_non_owner": {
+          "passed": true
+        }
+      }
+    },
+    "dataset": {
+      "total_items": 60,
+      "categories": {
+        "single_doc": 30,
+        "multi_doc": 12,
+        "unanswerable": 14,
+        "permission": 4
+      },
+      "sha256": "8b024f6edfc9f06b0274c1a7b2404237532e9dbc94b41e146961bbc6078c4bf6"
+    },
+    "errors": {
+      "retrieval_errors": 0,
+      "chat_errors": 7
+    },
+    "answer": {
+      "answered": 49,
+      "answerable_answered": 35,
+      "unanswerable_answered": 14,
+      "answerable_with_citations": 35,
+      "citation_precision": 0.258065,
+      "citation_coverage": 0.814286,
+      "citation_totals": {
+        "citations": 124,
+        "correct": 32
+      },
+      "refusal_accuracy": 1.0,
+      "false_refusal_rate": 0.142857,
+      "unanswerable_with_citations": 2,
+      "answer_latency": {
+        "count": 49,
+        "avg_ms": 2170.04,
+        "p50_ms": 1894.0,
+        "p95_ms": 4117.0
+      },
+      "usage": {
+        "prompt_tokens": 77643,
+        "completion_tokens": 15469
+      },
+      "models": [
+        "deepseek-flash"
+      ]
+    }
+  },
+  "records": [
+    {
+      "id": "s01",
+      "category": "single_doc",
+      "question": "Day 4 验收在真实 DeepSeek 下重跑的结果如何，SSE 事件序列是什么？",
+      "answerable": true,
+      "reference_answer": "Day 4 验收在真实 DeepSeek 下重跑结果为 27 / 27 通过，SSE 事件序列为 delta×4 → citations → done。",
+      "relevant_chunk_ids": [
+        "52:42"
+      ],
+      "relevant_corpus_refs": [
+        "01-readme.md:42"
+      ],
+      "retrieval": {
+        "latency_ms": 526.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "53:76",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 76,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 8. 测试与验证矩阵 > 8.2 验收脚本（端到端，真实依赖）",
+            "pageNo": null,
+            "score": 0.032018442622950824
+          },
+          {
+            "refNo": 2,
+            "chunkId": "52:42",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 42,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 9. 验证记录",
+            "pageNo": null,
+            "score": 0.032018442622950824
+          },
+          {
+            "refNo": 3,
+            "chunkId": "52:25",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 25,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 6. 测试与验收 > 6.3 本轮验证结果",
+            "pageNo": null,
+            "score": 0.031054405392392875
+          },
+          {
+            "refNo": 4,
+            "chunkId": "52:47",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 47,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 11. 已知边界与未完成事项 > 11.1 评测与真实模型（当前已完成 vs 未完成）",
+            "pageNo": null,
+            "score": 0.030158730158730156
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:24",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 24,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 6. 测试与验收 > 6.2 验收脚本",
+            "pageNo": null,
+            "score": 0.029418126757516764
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "52:42"
+        ]
+      },
+      "answer": {
+        "session_id": 16,
+        "user_message_id": 33,
+        "assistant_message_id": 34,
+        "text": "Day 4 验收在真实 DeepSeek 配置下重跑的结果为 **27 / 27，全部通过** [2][3]。\n\n- 本轮重跑使用真实 DeepSeek；相关记录还提到 BGE-M3 + DeepSeek `deepseek-flash`，环境为 2026-12-30 [1]。\n- 覆盖内容包括：会话/消息 CRUD、默认与显式 SSE、同步 JSON、拒答（同步/SSE）、引用来源校验、历史轮次、权限（含 SSE 同步 4030）、持久化一致性 [1]；总体上覆盖会话、非流式、默认/显式 SSE、拒答、引用、权限 [3]。\n\n**SSE（Server-Sent Events）事件序列：`delta×4 → citations → done`** [1][2]。这说明流式输出先产生 4 个 `delta` 事件，随后发出 `citations` 事件，最后以 `done` 事件收尾。",
+        "citations": 3,
+        "usage": {
+          "promptTokens": 1734,
+          "completionTokens": 338
+        },
+        "latency_ms": 2073,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.333333,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "52:25",
+          "53:76"
+        ]
+      }
+    },
+    {
+      "id": "s02",
+      "category": "single_doc",
+      "question": "对话（chat）模块在测试包中包含多少个测试类、多少个测试？",
+      "answerable": true,
+      "reference_answer": "对话模块共有 6 个测试类、27 个测试，其中包括 OpenAiCompatibleChatClientTest。",
+      "relevant_chunk_ids": [
+        "53:21"
+      ],
+      "relevant_corpus_refs": [
+        "02-architecture.md:21"
+      ],
+      "retrieval": {
+        "latency_ms": 251.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "53:21",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 21,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 模块地图",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "59:10",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 10,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 4. 验收结果 > 4.1 单元测试",
+            "pageNo": null,
+            "score": 0.03125763125763126
+          },
+          {
+            "refNo": 3,
+            "chunkId": "54:85",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 85,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 11. 测试与验收入口",
+            "pageNo": null,
+            "score": 0.03057889822595705
+          },
+          {
+            "refNo": 4,
+            "chunkId": "52:17",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 17,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 4. 目录结构",
+            "pageNo": null,
+            "score": 0.03007688828584351
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:34",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 34,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.11 测试基础设施与验收边界",
+            "pageNo": null,
+            "score": 0.02967032967032967
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "53:21"
+        ]
+      },
+      "answer": {
+        "session_id": 17,
+        "user_message_id": 35,
+        "assistant_message_id": 36,
+        "text": "对话（chat）模块在测试包中包含 **6 个测试类、27 个测试**。[1][3][5]",
+        "citations": 3,
+        "usage": {
+          "promptTokens": 1466,
+          "completionTokens": 292
+        },
+        "latency_ms": 1664,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.333333,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "54:85",
+          "60:34"
+        ]
+      }
+    },
+    {
+      "id": "s03",
+      "category": "single_doc",
+      "question": "文档上传后，如果入库消息发布失败或长时间卡住，系统会怎么处理？",
+      "answerable": true,
+      "reference_answer": "任务会保持 PENDING，由每 60s 的恢复调度重发；发布/超时重试达到 max_attempts（创建任务时固定为 3）后会置为 FAILED。",
+      "relevant_chunk_ids": [
+        "54:23"
+      ],
+      "relevant_corpus_refs": [
+        "03-api.md:23"
+      ],
+      "retrieval": {
+        "latency_ms": 265.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "64:13",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 13,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.5 文档上传：Day 1 最值得读的流程（Day 2 已接上异步发布）",
+            "pageNo": null,
+            "score": 0.0315136476426799
+          },
+          {
+            "refNo": 2,
+            "chunkId": "65:44",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 44,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.10 面试问答（Day 2 高频）",
+            "pageNo": null,
+            "score": 0.03125
+          },
+          {
+            "refNo": 3,
+            "chunkId": "55:32",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 32,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 状态枚举与运行取值（Day 2–Day 4 实际使用） > 4.2 `IngestTaskStatus`（`ingest/enums/IngestTaskStatus.java`）",
+            "pageNo": null,
+            "score": 0.030303030303030304
+          },
+          {
+            "refNo": 4,
+            "chunkId": "54:23",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 23,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 文档接口 > 4.1 文档状态机",
+            "pageNo": null,
+            "score": 0.03028233151183971
+          },
+          {
+            "refNo": 5,
+            "chunkId": "54:27",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 27,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 文档接口 > 4.2 上传文档 `POST /api/v1/knowledge-bases/{kbId}/documents`",
+            "pageNo": null,
+            "score": 0.029386529386529386
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.25,
+        "first_relevant_rank": 4,
+        "matched_chunk_ids": [
+          "54:23"
+        ]
+      },
+      "answer": {
+        "session_id": 18,
+        "user_message_id": 37,
+        "assistant_message_id": 38,
+        "text": "如果入库消息发布失败或长时间卡住，系统按以下方式处理：\n\n- **发布失败不回滚上传**：消息在事务提交后由 `afterCommit` 发送；`publish` 最多等待 publisher confirm 5 秒，超时、nack、被退回或异常时返回 `false`，`afterCommit` 只记录 error 日志，上传仍返回 `PENDING`，文档保持待入库状态 [1][2]。\n- **恢复调度补偿重发**：每 60 秒运行的恢复调度会检查处于 `PENDING` 且超过 60 秒、同时 `publish_attempts<3` 的任务，递增发布次数后重新发送消息 [2][4]。发布/超时重试达到 `max_attempts`（创建任务时固定为 3）后置为 `FAILED` [3][4]。\n- **长时间卡住的任务回收**：任务处于 `PROCESSING` 且超时，如果 `attempt<max_attempts`，会重置回 `PENDING`；否则置为 `FAILED` [3]。\n- **调用方需轮询状态**：上传成功不等于入库成功，接口只保证文件落盘、文档和任务落库、消息已尝试发布。必须轮询 `GET /documents/{id}` 或 `GET /documents/{id}/chunks`，看到 `READY` 且有 chunk 才算入库完成；失败状态是 `FAILED`，可通过 `errorMessage` 查看原因 [1][4][5]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1863,
+          "completionTokens": 492
+        },
+        "latency_ms": 2543,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "54:27",
+          "55:32",
+          "64:13",
+          "65:44"
+        ]
+      }
+    },
+    {
+      "id": "s04",
+      "category": "single_doc",
+      "question": "kb_chunk 表的 content 字段默认按多少字符上限切分，重叠多少字符？",
+      "answerable": true,
+      "reference_answer": "content 字段默认按 600 字符上限切分，并带 80 字符重叠。",
+      "relevant_chunk_ids": [
+        "55:15"
+      ],
+      "relevant_corpus_refs": [
+        "04-data-model.md:15"
+      ],
+      "retrieval": {
+        "latency_ms": 389.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "55:14",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 14,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.4 `kb_chunk`",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "55:15",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 15,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.4 `kb_chunk`",
+            "pageNo": null,
+            "score": 0.032266458495966696
+          },
+          {
+            "refNo": 3,
+            "chunkId": "65:34",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 34,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.7 解析、切块与 Embedding",
+            "pageNo": null,
+            "score": 0.030798389007344232
+          },
+          {
+            "refNo": 4,
+            "chunkId": "57:13",
+            "documentId": 57,
+            "documentName": "06-day2-report.md",
+            "chunkIndex": 13,
+            "sectionPath": "Day 2 验收报告：异步入库、解析切块、Embedding 与 Elasticsearch 索引 > 5. 关键实现说明 > 5.2 解析与切块",
+            "pageNo": null,
+            "score": 0.030776515151515152
+          },
+          {
+            "refNo": 5,
+            "chunkId": "77:2",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 2,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > 切块策略",
+            "pageNo": null,
+            "score": 0.029083245521601686
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "55:15"
+        ]
+      },
+      "answer": {
+        "session_id": 19,
+        "user_message_id": 39,
+        "assistant_message_id": 40,
+        "text": "kb_chunk 表的 `content` 默认按 **600 字符上限**切分，相邻块重叠 **80 字符**：\n\n- `content` 列说明为“chunk 原文（默认 600 字符上限，带 80 重叠）”[1][2]。\n- 切块器 `TextChunker` 默认参数为 600 字符 / 80 overlap，且 overlap 最多取 `size/2` 以防死循环；边界在当前块的后半段倒序搜索标点、换行、分号等自然边界，找不到才硬切 [3]。\n- 报告中同样说明默认 600 字符、80 重叠，并在每个 ParsedBlock 内切块以尽量在标点/空白处截断 [4]。\n- 技术说明也把“每块约 600 字符、相邻块重叠 80 字符”作为常见配置 [5]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1503,
+          "completionTokens": 232
+        },
+        "latency_ms": 1584,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "55:14",
+          "57:13",
+          "65:34",
+          "77:2"
+        ]
+      }
+    },
+    {
+      "id": "s05",
+      "category": "single_doc",
+      "question": "Day 1 验收报告中，初始数据库迁移文件放在什么位置，包含多少张业务表？",
+      "answerable": true,
+      "reference_answer": "初始数据库迁移文件位于 `src/main/resources/db/migration/V1__init.sql`，包含 8 张业务表。",
+      "relevant_chunk_ids": [
+        "56:4"
+      ],
+      "relevant_corpus_refs": [
+        "05-day1-report.md:4"
+      ],
+      "retrieval": {
+        "latency_ms": 342.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "56:4",
+            "documentId": 56,
+            "documentName": "05-day1-report.md",
+            "chunkIndex": 4,
+            "sectionPath": "Day 1 验收报告：工程骨架、认证、知识库与文档上传 > 3. 交付物",
+            "pageNo": null,
+            "score": 0.032266458495966696
+          },
+          {
+            "refNo": 2,
+            "chunkId": "64:18",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 18,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.7 数据库迁移与自动填充",
+            "pageNo": null,
+            "score": 0.031754032258064516
+          },
+          {
+            "refNo": 3,
+            "chunkId": "55:0",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 0,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测）",
+            "pageNo": null,
+            "score": 0.031024531024531024
+          },
+          {
+            "refNo": 4,
+            "chunkId": "71:0",
+            "documentId": 71,
+            "documentName": "20-backend-database.md",
+            "chunkIndex": 0,
+            "sectionPath": "Backend: database, SQL, indexes > 4. 数据库、SQL 与索引 > 4.1 当前的表和访问",
+            "pageNo": null,
+            "score": 0.031009615384615385
+          },
+          {
+            "refNo": 5,
+            "chunkId": "71:9",
+            "documentId": 71,
+            "documentName": "20-backend-database.md",
+            "chunkIndex": 9,
+            "sectionPath": "Backend: database, SQL, indexes > 4. 数据库、SQL 与索引 > 4.5 Flyway",
+            "pageNo": null,
+            "score": 0.029236022193768675
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "56:4"
+        ]
+      },
+      "answer": {
+        "session_id": 20,
+        "user_message_id": 41,
+        "assistant_message_id": 42,
+        "text": "根据 Day 1 验收报告的交付物清单，初始数据库迁移文件为 `V1__init.sql`，位置是 `src/main/resources/db/migration/V1__init.sql`，其中包含 8 张业务表 [1]。",
+        "citations": 1,
+        "usage": {
+          "promptTokens": 1688,
+          "completionTokens": 107
+        },
+        "latency_ms": 1371,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 1.0,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": []
+      }
+    },
+    {
+      "id": "s06",
+      "category": "single_doc",
+      "question": "Markdown 文件首个标题前带有 UTF-8 BOM 时会出现什么问题，系统是如何修复的？",
+      "answerable": true,
+      "reference_answer": "会导致首个 `#` 标题匹配失败，标题落入正文且 `sectionPath` 为空。修复方式是在 Markdown 解析前剥离 BOM，并新增 `DocumentParserTest` 的 BOM 标题测试，同时由 Day 2 验收脚本校验 chunk 无 BOM 且首个 sectionPath 正确。",
+      "relevant_chunk_ids": [
+        "57:15"
+      ],
+      "relevant_corpus_refs": [
+        "06-day2-report.md:15"
+      ],
+      "retrieval": {
+        "latency_ms": 286.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "74:13",
+            "documentId": 74,
+            "documentName": "23-backend-testing.md",
+            "chunkIndex": 13,
+            "sectionPath": "Backend: tests, integration, acceptance > 10. 测试：单元、集成、验收 > 10.3 开发过程中真实修过的 bug（Day 2–Day 4，面试可讲）",
+            "pageNo": null,
+            "score": 0.032018442622950824
+          },
+          {
+            "refNo": 2,
+            "chunkId": "75:8",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 8,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.4 解析与切块基础",
+            "pageNo": null,
+            "score": 0.03200204813108039
+          },
+          {
+            "refNo": 3,
+            "chunkId": "57:15",
+            "documentId": 57,
+            "documentName": "06-day2-report.md",
+            "chunkIndex": 15,
+            "sectionPath": "Day 2 验收报告：异步入库、解析切块、Embedding 与 Elasticsearch 索引 > 6. 问题与修复记录",
+            "pageNo": null,
+            "score": 0.031754032258064516
+          },
+          {
+            "refNo": 4,
+            "chunkId": "58:24",
+            "documentId": 58,
+            "documentName": "07-day3-report.md",
+            "chunkIndex": 24,
+            "sectionPath": "Day 3 验收报告：检索 API、BM25 + kNN、RRF 融合、Rerank 与检索权限 > 6. 问题、调整与修复记录",
+            "pageNo": null,
+            "score": 0.031544957774465976
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:29",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 29,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.8 真实 Bug 与修复",
+            "pageNo": null,
+            "score": 0.03125763125763126
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.333333,
+        "first_relevant_rank": 3,
+        "matched_chunk_ids": [
+          "57:15"
+        ]
+      },
+      "answer": {
+        "session_id": 21,
+        "user_message_id": 43,
+        "assistant_message_id": 44,
+        "text": "**问题现象**：Markdown 文件开头带有 UTF-8 BOM 时，BOM 字符 `\\uFEFF` 会出现在正文第一个 `#` 前面，导致逐行匹配 `^#` 时首行匹配失败，标题识别由此出错。具体表现是：标题匹配失败，首个标题落入正文且 `sectionPath` 缺失或为空，还可能表现为第一段标题识别错误、标题栈从错误位置开始；正文看起来正常，但标题路径不对 [1][3]。原因在于 `InputStreamReader` 读到的首字符是 `\\uFEFF`，导致标题正则不匹配 [5]。\n\n**修复方式**：在 Day 2，系统在解析入口先剥离开头的 BOM，再识别标题：`DocumentParser` 在解析 Markdown/TXT 前先去掉 BOM，然后再识别标题；其中，TXT 分支原本已处理 BOM [1][2][5]。\n\n**验证**：系统通过 `DocumentParserTest` 的 BOM 标题用例，以及 Day 2 验收的 BOM Markdown 全链路验证确认修复有效，验证结果中 chunks=3、`sectionPath=秒杀系统 > 一致性与补偿`。验收脚本会校验 chunk 无 BOM，且首个 `sectionPath` 正确 [1][3]。该修复属于 Day 2 修复的真实数据正确性缺陷，Day 3 未回退 [4]。\n\n**经验**：BOM、零宽字符、CRLF 等不可见字符应在解析入口统一规范化；“看起来正常”的文本在字节层可能不同 [1]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1608,
+          "completionTokens": 614
+        },
+        "latency_ms": 3519,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "58:24",
+          "60:29",
+          "74:13",
+          "75:8"
+        ]
+      }
+    },
+    {
+      "id": "s07",
+      "category": "single_doc",
+      "question": "检索时如果查询到的 READY 文档 ID 集合为空，系统会怎么处理？",
+      "answerable": true,
+      "reference_answer": "不调用 Embedding，直接返回 hits=[]，并回显 mode、返回实际耗时，同时 grounded=false。",
+      "relevant_chunk_ids": [
+        "58:14"
+      ],
+      "relevant_corpus_refs": [
+        "07-day3-report.md:14"
+      ],
+      "retrieval": {
+        "latency_ms": 381.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "78:4",
+            "documentId": 78,
+            "documentName": "27-tech-reliability-llm.md",
+            "chunkIndex": 4,
+            "sectionPath": "Technical notes: reliability, SSE, refusals, LLM client > 无依据拒答",
+            "pageNo": null,
+            "score": 0.03128054740957967
+          },
+          {
+            "refNo": 2,
+            "chunkId": "55:10",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 10,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.3 `kb_document`",
+            "pageNo": null,
+            "score": 0.031054405392392875
+          },
+          {
+            "refNo": 3,
+            "chunkId": "72:11",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 11,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.7 各接口的授权检查点（Day 2–Day 4）",
+            "pageNo": null,
+            "score": 0.030117753623188408
+          },
+          {
+            "refNo": 4,
+            "chunkId": "53:44",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 44,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.7 检索与 Rerank",
+            "pageNo": null,
+            "score": 0.02649122807017544
+          },
+          {
+            "refNo": 5,
+            "chunkId": "55:31",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 31,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 状态枚举与运行取值（Day 2–Day 4 实际使用） > 4.1 `DocumentStatus`（`document/enums/DocumentStatus.java`）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          }
+        ],
+        "hit_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "first_relevant_rank": null,
+        "matched_chunk_ids": []
+      },
+      "answer": {
+        "session_id": 22,
+        "user_message_id": 45,
+        "assistant_message_id": 46,
+        "text": "当 `READY` 文档 ID 集合为空时，系统不会调用 Embedding 服务，而是直接返回空的 `hits`，其中 `mode` 保持原样，`latencyMs` 为实际耗时；这也是 `grounded=false` 的来源之一[4]。",
+        "citations": 1,
+        "usage": {
+          "promptTokens": 1252,
+          "completionTokens": 161
+        },
+        "latency_ms": 1231,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 0,
+        "covered_relevant": 0,
+        "citation_precision": 0.0,
+        "citation_coverage": 0.0,
+        "incorrect_chunk_ids": [
+          "53:44"
+        ]
+      }
+    },
+    {
+      "id": "s08",
+      "category": "single_doc",
+      "question": "知识库中没有足够依据时，问答链路会怎样处理并返回什么？",
+      "answerable": true,
+      "reference_answer": "不调用 LLM，返回或流式发送固定拒答“知识库中没有足够依据”。同时保存助手消息（citations=[]、usage=0/0、model=null）并 touch 会话。",
+      "relevant_chunk_ids": [
+        "59:22"
+      ],
+      "relevant_corpus_refs": [
+        "08-day4-report.md:22"
+      ],
+      "retrieval": {
+        "latency_ms": 186.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "59:2",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 2,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 1. Day 4 目标与验收标准",
+            "pageNo": null,
+            "score": 0.030798389007344232
+          },
+          {
+            "refNo": 2,
+            "chunkId": "78:4",
+            "documentId": 78,
+            "documentName": "27-tech-reliability-llm.md",
+            "chunkIndex": 4,
+            "sectionPath": "Technical notes: reliability, SSE, refusals, LLM client > 无依据拒答",
+            "pageNo": null,
+            "score": 0.03028233151183971
+          },
+          {
+            "refNo": 3,
+            "chunkId": "54:53",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 53,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 会话与消息接口（含 SSE） > 6.4 提问（非流式）`POST /api/v1/chat-sessions/{sessionId}/messages?stream=false`",
+            "pageNo": null,
+            "score": 0.029827662395050816
+          },
+          {
+            "refNo": 4,
+            "chunkId": "59:22",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 22,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 5. 关键实现说明 > 5.2 问答链路（非流式 `ask` 与流式 `askStream`）",
+            "pageNo": null,
+            "score": 0.029709507042253523
+          },
+          {
+            "refNo": 5,
+            "chunkId": "54:57",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 57,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 会话与消息接口（含 SSE） > 6.5 SSE 流式提问",
+            "pageNo": null,
+            "score": 0.028484848484848488
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.25,
+        "first_relevant_rank": 4,
+        "matched_chunk_ids": [
+          "59:22"
+        ]
+      },
+      "answer": {
+        "session_id": 23,
+        "user_message_id": 47,
+        "assistant_message_id": 48,
+        "text": "## 无依据时的处理流程\n\n**1. 判定“无依据”的时机**\n\n提问链路先保存用户消息，再进行检索（`HYBRID` + RRF，复用 Day 3），然后判定是否有依据。出现下面任一情况，就判定为无依据：`RetrievalOutcome.grounded=false`、`grounded=false`，或 `hits` 为空（即 `hasEvidence=false`）[1][4]。\n\n**2. 不调用 LLM，直接返回固定拒答**\n\n无依据时**不调用 LLM**，直接返回固定文案 `知识库中没有足够依据`。此时引用为空，token 用量为 0 [1][2][4]。这样做是为了避免大模型在无依据时凭空回答，从而降低幻觉；但拒答「不能保证覆盖所有知识盲区」[2]。\n\n**3. 返回内容的具体字段**\n\n| 项目 | 取值 |\n| --- | --- |\n| `answer` | `CHAT_REFUSAL_TEXT`（默认“知识库中没有足够依据”）[3] |\n| `citations` | `[]` [1][3] |\n| `usage` | `{\"promptTokens\":0,\"completionTokens\":0}` [1][3] |\n| `model` | `null` [1][3] |\n| `assistantMessageId` | 仍然有效（拒答已落库）[3] |\n\n## 持久化与耗时\n\n- 助手消息仍会被保存：`citations=[]`、`usage=0/0`、`model=null`，并更新会话的 `updated_at`。这便于回溯历史 [1][2][4]。\n- `latencyMs` 从进入 `ask` / `askStream` 时开始计算，覆盖检索、LLM 调用（如有）、保存和更新会话；非流式时随响应返回，流式时随 `done` 返回 [4]。\n\n## 流式模式下的返回方式\n\n流式模式下，系统同样先推送拒答文本，再发送空的 citations 列表和 done 事件 [2]。拒答序列如下 [5]：\n\n```\nevent:delta\ndata:{\"content\":\"知识库中没有足够依据\"}\n\nevent:citations\ndata:{\"citations\":[]}\n\nevent:done\ndata:{\"assistantMessageId\":34,\"usage\":{\"promptTokens\":0,\"completionTokens\":0},\"latencyMs\":3}\n```\n\n## 与其他失败场景的关系\n\n无依据拒答属于**正常成功路径**，会保存助手消息。它与知识库不可读、向量生成 / Rerank 失败（`6003`）、ES 检索失败（`6004`）等错误场景不同：错误场景虽然会保存 USER 消息，但不写入 ASSISTANT 消息 [3]。另外，检索阶段会再次校验知识库可读性；如果知识库被删除或改为私有，就会返回 `4040` / `4030` [4]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1665,
+          "completionTokens": 906
+        },
+        "latency_ms": 3663,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "54:53",
+          "54:57",
+          "59:2",
+          "78:4"
+        ]
+      }
+    },
+    {
+      "id": "s09",
+      "category": "single_doc",
+      "question": "ES 索引 kb_chunks 的 content 字段在索引和检索时分别使用什么分词器？",
+      "answerable": true,
+      "reference_answer": "索引时使用 ik_max_word，检索时使用 ik_smart；cjk 是之前的基线。",
+      "relevant_chunk_ids": [
+        "60:40"
+      ],
+      "relevant_corpus_refs": [
+        "09-resume-project.md:40"
+      ],
+      "retrieval": {
+        "latency_ms": 256.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "77:3",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 3,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > ES 索引与字段映射",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "55:46",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 46,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 与 Elasticsearch 的关系（Day 2 索引写入 + Day 3 检索） > 6.1 索引、写入与删除",
+            "pageNo": null,
+            "score": 0.032266458495966696
+          },
+          {
+            "refNo": 3,
+            "chunkId": "65:37",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 37,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.8 ES 索引与写入",
+            "pageNo": null,
+            "score": 0.03149801587301587
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:40",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 40,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.03128054740957967
+          },
+          {
+            "refNo": 5,
+            "chunkId": "66:11",
+            "documentId": 66,
+            "documentName": "15-learning-day3-retrieval.md",
+            "chunkIndex": 11,
+            "sectionPath": "Learning guide: Day 3 retrieval > 7. Day 3 检索（已实现） > 7.3 BM25 与 kNN 的查询形态",
+            "pageNo": null,
+            "score": 0.029857397504456328
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.25,
+        "first_relevant_rank": 4,
+        "matched_chunk_ids": [
+          "60:40"
+        ]
+      },
+      "answer": {
+        "session_id": 24,
+        "user_message_id": 49,
+        "assistant_message_id": 50,
+        "text": "按当前设计，`content` 字段使用 IK 分词器：写入（索引）时使用 `ik_max_word`，检索时使用 `ik_smart` [2][4]。此前基线使用的是 `cjk` analyzer，属于早期方案 [3][4][5]。\n\n需要注意的是，字段的 analyzer 在索引创建后不能直接修改；如果要改用 IK 等分析器，就必须删除并重建索引，然后重新写入全部切块，并在应用启动时自动创建新索引 [1]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1586,
+          "completionTokens": 226
+        },
+        "latency_ms": 2008,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "55:46",
+          "65:37",
+          "66:11",
+          "77:3"
+        ]
+      }
+    },
+    {
+      "id": "s10",
+      "category": "single_doc",
+      "question": "在分词器 A/B 评测总览中，API HYBRID 使用 cjk 基线和 IK 时的平均延迟分别是多少？这一延迟变化能否作为性能结论？",
+      "answerable": true,
+      "reference_answer": "cjk 基线平均延迟为 248.00 ms，IK 为 232.10 ms。该变化属于单次测量，不能当作性能结论。",
+      "relevant_chunk_ids": [
+        "61:6"
+      ],
+      "relevant_corpus_refs": [
+        "10-analyzer-evaluation-report.md:6"
+      ],
+      "retrieval": {
+        "latency_ms": 192.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "61:6",
+            "documentId": 61,
+            "documentName": "10-analyzer-evaluation-report.md",
+            "chunkIndex": 6,
+            "sectionPath": "分词器 A/B 评测报告（cjk vs IK Analyzer） > 4. 结果 > 4.1 总览",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:47",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 47,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.031746031746031744
+          },
+          {
+            "refNo": 3,
+            "chunkId": "61:12",
+            "documentId": 61,
+            "documentName": "10-analyzer-evaluation-report.md",
+            "chunkIndex": 12,
+            "sectionPath": "分词器 A/B 评测报告（cjk vs IK Analyzer） > 7. 限制",
+            "pageNo": null,
+            "score": 0.030776515151515152
+          },
+          {
+            "refNo": 4,
+            "chunkId": "61:7",
+            "documentId": 61,
+            "documentName": "10-analyzer-evaluation-report.md",
+            "chunkIndex": 7,
+            "sectionPath": "分词器 A/B 评测报告（cjk vs IK Analyzer） > 4. 结果 > 4.1 总览",
+            "pageNo": null,
+            "score": 0.0304147465437788
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:26",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 26,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 6. 测试与验收 > 6.3 本轮验证结果",
+            "pageNo": null,
+            "score": 0.03021353930031804
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "61:6"
+        ]
+      },
+      "answer": {
+        "session_id": 25,
+        "user_message_id": 51,
+        "assistant_message_id": 52,
+        "text": "在分词器 A/B 评测总览中，API `HYBRID` 的平均延迟为：\n\n- cjk 基线：248.00 ms\n- IK：232.10 ms\n\n变化为降低约 15.9 ms [1]。\n\n**不能**把这一延迟变化当作性能结论：表中已明确标注该项为“单次测量，不能当性能结论”[1]；报告的限制部分也说明只做了单次运行，延迟变化包含机器负载噪声（本机 Docker/ES 与应用同机），不能作为性能提升证据[3]。",
+        "citations": 2,
+        "usage": {
+          "promptTokens": 1582,
+          "completionTokens": 186
+        },
+        "latency_ms": 1625,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.5,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "61:12"
+        ]
+      }
+    },
+    {
+      "id": "s11",
+      "category": "single_doc",
+      "question": "如果请求里显式传了 rerank=true，但服务端没有启用 Rerank，系统会怎么处理？会不会自动降级为普通检索？",
+      "answerable": true,
+      "reference_answer": "会返回错误码 6003，没有降级。启用但缺少 base-url 或调用失败时同样是 6003。",
+      "relevant_chunk_ids": [
+        "62:2"
+      ],
+      "relevant_corpus_refs": [
+        "11-learning-rag-map.md:2"
+      ],
+      "retrieval": {
+        "latency_ms": 219.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "66:16",
+            "documentId": 66,
+            "documentName": "15-learning-day3-retrieval.md",
+            "chunkIndex": 16,
+            "sectionPath": "Learning guide: Day 3 retrieval > 7. Day 3 检索（已实现） > 7.6 可选 Rerank（HTTP，默认关闭）",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "58:19",
+            "documentId": 58,
+            "documentName": "07-day3-report.md",
+            "chunkIndex": 19,
+            "sectionPath": "Day 3 验收报告：检索 API、BM25 + kNN、RRF 融合、Rerank 与检索权限 > 5. 关键实现说明 > 5.4 Rerank",
+            "pageNo": null,
+            "score": 0.0315136476426799
+          },
+          {
+            "refNo": 3,
+            "chunkId": "66:15",
+            "documentId": 66,
+            "documentName": "15-learning-day3-retrieval.md",
+            "chunkIndex": 15,
+            "sectionPath": "Learning guide: Day 3 retrieval > 7. Day 3 检索（已实现） > 7.6 可选 Rerank（HTTP，默认关闭）",
+            "pageNo": null,
+            "score": 0.03057889822595705
+          },
+          {
+            "refNo": 4,
+            "chunkId": "63:5",
+            "documentId": 63,
+            "documentName": "12-learning-day1-environment.md",
+            "chunkIndex": 5,
+            "sectionPath": "Learning guide: Day 1 environment > 3. Day 1 环境与启动 > 3.2 配置的\"坑点\"",
+            "pageNo": null,
+            "score": 0.029957522915269395
+          },
+          {
+            "refNo": 5,
+            "chunkId": "54:41",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 41,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 5. 检索接口 > 5.1 `POST /api/v1/knowledge-bases/{kbId}/retrieval`",
+            "pageNo": null,
+            "score": 0.029631255487269532
+          }
+        ],
+        "hit_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "first_relevant_rank": null,
+        "matched_chunk_ids": []
+      },
+      "answer": {
+        "session_id": 26,
+        "user_message_id": 53,
+        "assistant_message_id": 54,
+        "text": "**会直接返回 6003 错误，不会自动降级为普通检索。**\n\n具体行为如下：\n\n- 默认 `RERANK_ENABLED=false` 时，系统不会调用任何外部 Rerank 服务。如果请求体显式传入 `\"rerank\": true`，服务端会直接返回 `6003`「Rerank 服务未启用」。系统不会静默忽略这个参数，因此它既不会照常执行普通检索，也不会把结果降级为普通检索。[1][2][5]\n- 如果传 `\"rerank\": false` 或省略该字段，系统则不会重排，按正常的检索流程返回结果。[2]\n\n另外，即使在已启用 Rerank 的情况下，如果配置缺失、HTTP 返回非 2xx、连接失败或响应无效等，系统也会统一返回 `6003`「Rerank 服务调用失败」。此时**不会静默降级为 RRF 结果**，也没有超时降级或回退到原顺序的机制。[1][2]",
+        "citations": 3,
+        "usage": {
+          "promptTokens": 1739,
+          "completionTokens": 289
+        },
+        "latency_ms": 1894,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 0,
+        "covered_relevant": 0,
+        "citation_precision": 0.0,
+        "citation_coverage": 0.0,
+        "incorrect_chunk_ids": [
+          "54:41",
+          "58:19",
+          "66:16"
+        ]
+      }
+    },
+    {
+      "id": "s12",
+      "category": "single_doc",
+      "question": "把 LLM_PROVIDER 配成真实的 openai 时，必须同时配置哪些参数？缺少其中一项会出现什么情况？",
+      "answerable": true,
+      "reference_answer": "真实 openai 必须同时配置 base-url、api-key、model，缺一个会报 6003。LLM_PROVIDER 只支持 mock 与 openai 两种取值，其他值同样会报 6003。",
+      "relevant_chunk_ids": [
+        "63:6"
+      ],
+      "relevant_corpus_refs": [
+        "12-learning-day1-environment.md:6"
+      ],
+      "retrieval": {
+        "latency_ms": 191.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "78:5",
+            "documentId": 78,
+            "documentName": "27-tech-reliability-llm.md",
+            "chunkIndex": 5,
+            "sectionPath": "Technical notes: reliability, SSE, refusals, LLM client > OpenAI 兼容 LLM 调用",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "63:6",
+            "documentId": 63,
+            "documentName": "12-learning-day1-environment.md",
+            "chunkIndex": 6,
+            "sectionPath": "Learning guide: Day 1 environment > 3. Day 1 环境与启动 > 3.2 配置的\"坑点\"",
+            "pageNo": null,
+            "score": 0.03177805800756621
+          },
+          {
+            "refNo": 3,
+            "chunkId": "54:75",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 75,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 8. 配置项与行为 > 8.2 对话与 LLM",
+            "pageNo": null,
+            "score": 0.031746031746031744
+          },
+          {
+            "refNo": 4,
+            "chunkId": "53:61",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 61,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.8 对话、SSE 与引用",
+            "pageNo": null,
+            "score": 0.03128054740957967
+          },
+          {
+            "refNo": 5,
+            "chunkId": "70:11",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 11,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.4 配置外部化",
+            "pageNo": null,
+            "score": 0.028814262023217248
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "63:6"
+        ]
+      },
+      "answer": {
+        "session_id": 27,
+        "user_message_id": 55,
+        "assistant_message_id": 56,
+        "text": "需要同时配置以下三项：\n\n- `LLM_BASE_URL`\n- `LLM_API_KEY`\n- `LLM_MODEL`\n\n依据：把 `LLM_PROVIDER` 设为 `openai` 后，这三项为必填配置 [1][3]；真实 `openai` 模式必须同时配齐 base-url、api-key 和 model [2][5]。\n\n缺少其中任意一项时，会触发配置校验失败并报 **6003** 错误 [2][5]。此外，文档指出：当 `LLM_PROVIDER=openai` 时，启动校验就会要求这三项必填 [3]；而 `provider` 是 `mock` 和 `openai` 之外的值时，则会在提问或调用前抛出 `6003 不支持的对话 provider` [3][4]。\n\n补充：`LLM_API_KEY` 等敏感配置只能从环境变量或 `.env` 注入，不能提交到仓库，也不能写入日志 [2][5]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1463,
+          "completionTokens": 423
+        },
+        "latency_ms": 3404,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "53:61",
+          "54:75",
+          "70:11",
+          "78:5"
+        ]
+      }
+    },
+    {
+      "id": "s13",
+      "category": "single_doc",
+      "question": "在 Spring Security 过滤链中，JwtAuthenticationFilter 位于哪个过滤器之前？",
+      "answerable": true,
+      "reference_answer": "JwtAuthenticationFilter 位于 UsernamePasswordAuthenticationFilter 之前。",
+      "relevant_chunk_ids": [
+        "64:5"
+      ],
+      "relevant_corpus_refs": [
+        "13-learning-day1-flows.md:5"
+      ],
+      "retrieval": {
+        "latency_ms": 284.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "72:4",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 4,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.5 过滤器失败语义",
+            "pageNo": null,
+            "score": 0.03225806451612903
+          },
+          {
+            "refNo": 2,
+            "chunkId": "64:5",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 5,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.3 请求如何被认证：Spring Security 过滤链",
+            "pageNo": null,
+            "score": 0.03131881575727918
+          },
+          {
+            "refNo": 3,
+            "chunkId": "72:3",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.4 为什么有了 JWT 还要每次请求查库？",
+            "pageNo": null,
+            "score": 0.029910714285714284
+          },
+          {
+            "refNo": 4,
+            "chunkId": "74:16",
+            "documentId": 74,
+            "documentName": "23-backend-testing.md",
+            "chunkIndex": 16,
+            "sectionPath": "Backend: tests, integration, acceptance > 10. 测试：单元、集成、验收 > 10.3 开发过程中真实修过的 bug（Day 2–Day 4，面试可讲）",
+            "pageNo": null,
+            "score": 0.029726775956284153
+          },
+          {
+            "refNo": 5,
+            "chunkId": "53:17",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 17,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 模块地图",
+            "pageNo": null,
+            "score": 0.02904040404040404
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "64:5"
+        ]
+      },
+      "answer": {
+        "session_id": 28,
+        "user_message_id": 57,
+        "assistant_message_id": 58,
+        "text": "`JwtAuthenticationFilter` 位于 `UsernamePasswordAuthenticationFilter` 之前[2]。",
+        "citations": 1,
+        "usage": {
+          "promptTokens": 1440,
+          "completionTokens": 45
+        },
+        "latency_ms": 978,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 1.0,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": []
+      }
+    },
+    {
+      "id": "s14",
+      "category": "single_doc",
+      "question": "调用文档重索引接口时，哪些状态的文档可以进入重索引流程？进入后 prepareReindex 会重置哪些字段？",
+      "answerable": true,
+      "reference_answer": "仅 READY/FAILED 状态的文档可进入重索引；其他状态不能进入，其中不存在或 DELETED 返回 4040，DELETING 及其他不可重索引状态返回 4090。prepareReindex 会将 status 设为 PENDING，error_message 设为 NULL，chunk_count 和 retry_count 设为 0，indexed_at 设为 NULL。",
+      "relevant_chunk_ids": [
+        "65:26"
+      ],
+      "relevant_corpus_refs": [
+        "14-learning-day2-ingest.md:26"
+      ],
+      "retrieval": {
+        "latency_ms": 212.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "55:30",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 30,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 状态枚举与运行取值（Day 2–Day 4 实际使用） > 4.1 `DocumentStatus`（`document/enums/DocumentStatus.java`）",
+            "pageNo": null,
+            "score": 0.032266458495966696
+          },
+          {
+            "refNo": 2,
+            "chunkId": "65:26",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 26,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.5 失败、恢复、重试与重索引",
+            "pageNo": null,
+            "score": 0.031054405392392875
+          },
+          {
+            "refNo": 3,
+            "chunkId": "53:41",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 41,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.5 幂等、重试与恢复",
+            "pageNo": null,
+            "score": 0.029877369007803793
+          },
+          {
+            "refNo": 4,
+            "chunkId": "75:3",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.2 at-least-once 与幂等",
+            "pageNo": null,
+            "score": 0.026742734890354787
+          },
+          {
+            "refNo": 5,
+            "chunkId": "65:16",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 16,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.4 任务状态机、CAS 与幂等",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "65:26"
+        ]
+      },
+      "answer": {
+        "error": "Chat s14 failed: {'code': 6003, 'message': '模型服务调用失败', 'data': None, 'traceId': '7ec7cb042d164b9dadc57f55a3fe8ea5'}"
+      }
+    },
+    {
+      "id": "s15",
+      "category": "single_doc",
+      "question": "RRF 融合中 k 的默认值是多少？如果同一个 chunk 在 kNN 和 BM25 两路检索结果里都出现了，它的分数怎么计算？",
+      "answerable": true,
+      "reference_answer": "默认 k = 60（对应配置 app.retrieval.rrf-k）。候选按 _id 去重，同一 chunk 在两路都出现时分数累加，即 score = Σ 1/(k + rank_i)，例如在 kNN 排名 1、BM25 排名 2 时得分为 1/61 + 1/62。",
+      "relevant_chunk_ids": [
+        "66:12"
+      ],
+      "relevant_corpus_refs": [
+        "15-learning-day3-retrieval.md:12"
+      ],
+      "retrieval": {
+        "latency_ms": 362.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "66:12",
+            "documentId": 66,
+            "documentName": "15-learning-day3-retrieval.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 3 retrieval > 7. Day 3 检索（已实现） > 7.4 RRF 融合",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "76:2",
+            "documentId": 76,
+            "documentName": "25-tech-bm25-vector-rrf.md",
+            "chunkIndex": 2,
+            "sectionPath": "Technical notes: BM25, kNN, RRF, hybrid retrieval > RRF 融合",
+            "pageNo": null,
+            "score": 0.031754032258064516
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:23",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 23,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.5 混合检索：BM25 + kNN + RRF 与“证据”不是一回事",
+            "pageNo": null,
+            "score": 0.031746031746031744
+          },
+          {
+            "refNo": 4,
+            "chunkId": "53:45",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 45,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.7 检索与 Rerank",
+            "pageNo": null,
+            "score": 0.02964426877470356
+          },
+          {
+            "refNo": 5,
+            "chunkId": "53:46",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 46,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.7 检索与 Rerank",
+            "pageNo": null,
+            "score": 0.029513888888888888
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "66:12"
+        ]
+      },
+      "answer": {
+        "session_id": 30,
+        "user_message_id": 60,
+        "assistant_message_id": 61,
+        "text": "RRF 融合中 `k` 的默认值是 **60**（`app.retrieval.rrf-k` / `RETRIEVAL_RRF_K`）[1][4]。\n\n如果同一个 chunk 在 kNN 和 BM25 两路结果中都出现，则按 `_id` 去重并跨路合并，**同一 chunk 的两路 RRF 分数累加**：  \n`score = 1/(k + rank_knn) + 1/(k + rank_bm25)`，其中 rank 从 1 开始[1][4]。例如 kNN 排名第 1、BM25 排名第 2 时，该 chunk 得分为 `1/61 + 1/62`[1]。",
+        "citations": 2,
+        "usage": {
+          "promptTokens": 1769,
+          "completionTokens": 383
+        },
+        "latency_ms": 3725,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.5,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "53:45"
+        ]
+      }
+    },
+    {
+      "id": "s16",
+      "category": "single_doc",
+      "question": "聊天接口中 SseEmitter 的超时时间是多少，由哪个配置项控制？",
+      "answerable": true,
+      "reference_answer": "SseEmitter 超时时间为 120000ms，由配置项 app.chat.sse-timeout-ms 控制。",
+      "relevant_chunk_ids": [
+        "67:20"
+      ],
+      "relevant_corpus_refs": [
+        "16-learning-day4-chat.md:20"
+      ],
+      "retrieval": {
+        "latency_ms": 313.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "53:59",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 59,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.8 对话、SSE 与引用",
+            "pageNo": null,
+            "score": 0.032266458495966696
+          },
+          {
+            "refNo": 2,
+            "chunkId": "59:12",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 12,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 4. 验收结果 > 4.1 单元测试",
+            "pageNo": null,
+            "score": 0.030834914611005692
+          },
+          {
+            "refNo": 3,
+            "chunkId": "70:6",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 6,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.3 MVC 请求处理链",
+            "pageNo": null,
+            "score": 0.029906956136464335
+          },
+          {
+            "refNo": 4,
+            "chunkId": "75:30",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 30,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.9 对话：会话、历史、引用、拒答与 SSE（Day 4）",
+            "pageNo": null,
+            "score": 0.02976190476190476
+          },
+          {
+            "refNo": 5,
+            "chunkId": "67:20",
+            "documentId": 67,
+            "documentName": "16-learning-day4-chat.md",
+            "chunkIndex": 20,
+            "sectionPath": "Learning guide: Day 4 chat > 8. Day 4 对话（已实现） > 8.6 SSE 流式与断连取消",
+            "pageNo": null,
+            "score": 0.029083245521601686
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.2,
+        "first_relevant_rank": 5,
+        "matched_chunk_ids": [
+          "67:20"
+        ]
+      },
+      "answer": {
+        "session_id": 31,
+        "user_message_id": 62,
+        "assistant_message_id": 63,
+        "text": "SseEmitter 的超时时间是 **120000ms（120 秒）**，由配置项控制：\n\n- 在列出的资料中，该超时时间对应配置项 `app.chat.sse-timeout-ms`，其值为 120000ms。[5]\n- 同一资料也写明 `SseEmitter` 超时为 `sse-timeout-ms=120000`。[4]\n- 另一处资料将该超时配置项写作 `CHAT_SSE_TIMEOUT_MS`，默认值为 120000ms；当超时触发时，系统会取消任务并调用 `emitter.complete()`，不会把未写完的回答保存到数据库。[1]\n\n因此可以确认，超时时间默认是 120000ms，由 SSE 超时配置项控制；不同文档对该配置项的写法略有差异（`app.chat.sse-timeout-ms` 与 `CHAT_SSE_TIMEOUT_MS`）[1][4][5]。",
+        "citations": 3,
+        "usage": {
+          "promptTokens": 1532,
+          "completionTokens": 271
+        },
+        "latency_ms": 1818,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.333333,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "53:59",
+          "75:30"
+        ]
+      }
+    },
+    {
+      "id": "s17",
+      "category": "single_doc",
+      "question": "Day 6 的安全加固规划中，PRIVATE 资源被非所有者访问时，知识库、文档、会话和检索分别返回什么错误码？",
+      "answerable": true,
+      "reference_answer": "知识库和文档返回 4040，会话和检索返回 4030；其中会话固定返回 4030，因此可据此判断会话 id 是否存在。",
+      "relevant_chunk_ids": [
+        "68:6"
+      ],
+      "relevant_corpus_refs": [
+        "17-learning-day5-plan.md:6"
+      ],
+      "retrieval": {
+        "latency_ms": 218.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "72:0",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 0,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.1 Authentication vs Authorization",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "53:31",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 31,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.2 权限模型",
+            "pageNo": null,
+            "score": 0.03125
+          },
+          {
+            "refNo": 3,
+            "chunkId": "79:1",
+            "documentId": 79,
+            "documentName": "28-tech-citations-sessions-eval.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: citations, auth, sessions, eval, rerank > JWT 与权限",
+            "pageNo": null,
+            "score": 0.0304147465437788
+          },
+          {
+            "refNo": 4,
+            "chunkId": "64:7",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 7,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.4 知识库：权限如何设计",
+            "pageNo": null,
+            "score": 0.03007688828584351
+          },
+          {
+            "refNo": 5,
+            "chunkId": "55:9",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 9,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.2 `kb_knowledge_base`",
+            "pageNo": null,
+            "score": 0.029571646010002173
+          }
+        ],
+        "hit_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "first_relevant_rank": null,
+        "matched_chunk_ids": []
+      },
+      "answer": {
+        "session_id": 32,
+        "user_message_id": 64,
+        "assistant_message_id": 65,
+        "text": "知识库中没有足够依据：检索资料只覆盖 Day 1–Day 4（含 Day 3/4 检索与会话入口）的现有权限实现，没有任何关于“Day 6 安全加固规划”的内容。\n\n作为参考，资料中记载的**现有**行为是（并非 Day 6 规划）：\n\n- 知识库详情、文档列表和详情：私有知识库的非所有者为 4040，以防止枚举 [1][2][4]。\n- 检索与会话入口（`requireReadableForRetrieval`）：私有知识库的非所有者返回 4030，资源不存在则返回 4040；这是有意打破资源隐藏原则的例外 [1][2][4]。\n- 知识库修改和删除、上传文档、重建或删除文档、查看分块（`requireOwned`）：私有知识库的非所有者返回 4040 [2]。\n- 会话与消息：只有会话所有者可以读写；非所有者访问时返回 4030 [5]。",
+        "citations": 4,
+        "usage": {
+          "promptTokens": 1611,
+          "completionTokens": 439
+        },
+        "latency_ms": 2827,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "correct_citations": 0,
+        "covered_relevant": 0,
+        "citation_precision": 0.0,
+        "citation_coverage": 0.0,
+        "incorrect_chunk_ids": [
+          "53:31",
+          "55:9",
+          "64:7",
+          "72:0"
+        ]
+      }
+    },
+    {
+      "id": "s18",
+      "category": "single_doc",
+      "question": "本项目为什么统一采用 HTTP 状态码总是 200、业务码放在响应 body 里的做法？",
+      "answerable": true,
+      "reference_answer": "这是项目的统一协议约定，优点是前端和验收脚本只需处理一种响应格式，网关或客户端不会因业务失败抛出传输层异常。代价是仅看 HTTP 状态码的监控会漏掉 401/403/400 类错误，且不符合严格的 REST/HTTP 语义，属于项目有意做的取舍。",
+      "relevant_chunk_ids": [
+        "69:3"
+      ],
+      "relevant_corpus_refs": [
+        "18-backend-http-rest.md:3"
+      ],
+      "retrieval": {
+        "latency_ms": 223.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "69:3",
+            "documentId": 69,
+            "documentName": "18-backend-http-rest.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: HTTP, REST, Result > 2. HTTP、REST 与统一响应 > 2.2 为什么本项目\"HTTP 状态码总是 200，业务码在 body 里\"？",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "69:4",
+            "documentId": 69,
+            "documentName": "18-backend-http-rest.md",
+            "chunkIndex": 4,
+            "sectionPath": "Backend: HTTP, REST, Result > 2. HTTP、REST 与统一响应 > 2.2 为什么本项目\"HTTP 状态码总是 200，业务码在 body 里\"？",
+            "pageNo": null,
+            "score": 0.03200204813108039
+          },
+          {
+            "refNo": 3,
+            "chunkId": "79:1",
+            "documentId": 79,
+            "documentName": "28-tech-citations-sessions-eval.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: citations, auth, sessions, eval, rerank > JWT 与权限",
+            "pageNo": null,
+            "score": 0.031099324975891997
+          },
+          {
+            "refNo": 4,
+            "chunkId": "54:3",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 3,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 1. 通用约定 > 1.2 统一响应体 `Result<T>`",
+            "pageNo": null,
+            "score": 0.029910714285714284
+          },
+          {
+            "refNo": 5,
+            "chunkId": "54:7",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 7,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 1. 通用约定 > 1.6 错误码",
+            "pageNo": null,
+            "score": 0.0288981288981289
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "69:3"
+        ]
+      },
+      "answer": {
+        "session_id": 33,
+        "user_message_id": 66,
+        "assistant_message_id": 67,
+        "text": "本项目的统一响应体是 `{\"code\": 0, \"message\": \"success\", \"data\": {}, \"traceId\": \"...\"}`；业务失败时（如未登录、无权限、参数错误、资源不存在等），系统一律返回 HTTP 200 加非 0 的 `code`。这是**统一协议约定**，有利于前端和验收脚本只处理一种响应格式，也让网关或客户端不因业务失败抛出传输层异常 [1][4]。\n\n不过这是有意做的取舍，代价是：\n- 仅看 HTTP 状态码的监控会漏掉 401/403/400 类错误，必须结合 `code`、日志或后续指标 [1]；\n- 不符合严格的 REST/HTTP 语义（真正 REST 会把未认证映射到 401、无权限映射到 403、冲突映射到 409 等）[1]。\n\n因此判断业务是否成功应以响应体 `code` 字段为准，不能把 HTTP 200 当作成功 [1][3]。资料还强调，这个取舍在面试中要主动说明，因为这是项目有意设计的行为 [1]。\n\n另外有两类真实边界需要说明：\n- **异步流程**：上传返回 200 + `PENDING` 只表示“受理成功”，不表示解析或索引成功；后续失败体现在文档 `status=FAILED` 与 `errorMessage` 上，调用方需轮询 `GET /documents/{id}` [1][2]。\n- **SSE 流程**：流一旦开始，HTTP 状态就是 200，之后的检索或 LLM 失败通过 `event: error` 的 `data` 里 `code` 表达，不改 HTTP 状态码；而校验或归属错误发生在流开始前，仍是 HTTP 200 + JSON `Result` [2]。",
+        "citations": 4,
+        "usage": {
+          "promptTokens": 1676,
+          "completionTokens": 611
+        },
+        "latency_ms": 3213,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.25,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "54:3",
+          "69:4",
+          "79:1"
+        ]
+      }
+    },
+    {
+      "id": "s19",
+      "category": "single_doc",
+      "question": "上传或重索引时，为什么消息要在事务提交后才发送？如果发送失败会怎样？",
+      "answerable": true,
+      "reference_answer": "为了避免消费者在事务提交前认领任务、读不到未提交数据，也避免事务回滚但消息已投递。发送失败不能回滚上传，文档/任务保持 PENDING，由 60 秒恢复调度按 publish_attempts 补发。",
+      "relevant_chunk_ids": [
+        "70:15"
+      ],
+      "relevant_corpus_refs": [
+        "19-backend-spring-mvc.md:15"
+      ],
+      "retrieval": {
+        "latency_ms": 218.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "65:44",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 44,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.10 面试问答（Day 2 高频）",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "64:13",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 13,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.5 文档上传：Day 1 最值得读的流程（Day 2 已接上异步发布）",
+            "pageNo": null,
+            "score": 0.031746031746031744
+          },
+          {
+            "refNo": 3,
+            "chunkId": "70:15",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 15,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.5 Spring 事务（Day 2 后事务边界更多）",
+            "pageNo": null,
+            "score": 0.030776515151515152
+          },
+          {
+            "refNo": 4,
+            "chunkId": "64:12",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.5 文档上传：Day 1 最值得读的流程（Day 2 已接上异步发布）",
+            "pageNo": null,
+            "score": 0.03047794966520434
+          },
+          {
+            "refNo": 5,
+            "chunkId": "65:12",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.3 RabbitMQ 拓扑、确认与 DLQ 的真实边界",
+            "pageNo": null,
+            "score": 0.02919863597612958
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.333333,
+        "first_relevant_rank": 3,
+        "matched_chunk_ids": [
+          "70:15"
+        ]
+      },
+      "answer": {
+        "session_id": 34,
+        "user_message_id": 68,
+        "assistant_message_id": 69,
+        "text": "消息要等事务提交后再发送，是为了避免两种问题：一是消费者在事务提交前就认领任务，却读不到尚未提交的文档或任务数据；二是事务最终回滚，但消息已经投递出去。项目通过 `TransactionSynchronization.afterCommit` 在事务提交后发布消息，从而保证“消息可见时数据已提交” [1][3][4]。\n\n代价是：如果在事务提交后消息发送失败，这次发送失败不会回滚上传，文件已经落盘，文档和任务已经落库，但它们的状态会保持 `PENDING`，而 `afterCommit` 中只记录 error 日志 [2][3][5]。此时上传接口仍返回成功或 `PENDING`，但这不代表入库成功，调用方需要轮询文档状态，看到 `READY` 且有 chunk 才算完成 [2]。\n\n后续由恢复调度负责补发：对于 `PENDING` 超过 60 秒且 `publish_attempts < 3` 的文档或任务，系统会递增发布次数并重新发送消息；达到上限后，将状态标记为 `FAILED` [1][2]。这种方案属于 **afterCommit + 恢复补偿**，不是 Outbox 或本地消息表；如果事务已提交、进程立刻崩溃、`afterCommit` 还没执行，也由恢复调度在 60 秒后兜底补发 [3][5]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1909,
+          "completionTokens": 454
+        },
+        "latency_ms": 2542,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "64:12",
+          "64:13",
+          "65:12",
+          "65:44"
+        ]
+      }
+    },
+    {
+      "id": "s20",
+      "category": "single_doc",
+      "question": "项目使用 Flyway 管理数据库结构时，如果后续需要修改表结构，已应用的迁移文件应该怎么处理？",
+      "answerable": true,
+      "reference_answer": "不要直接修改已应用的迁移文件，应新增类似 `V3__xxx.sql` 的迁移文件。`flyway_schema_history` 表会记录已经执行过的版本。",
+      "relevant_chunk_ids": [
+        "71:9"
+      ],
+      "relevant_corpus_refs": [
+        "20-backend-database.md:9"
+      ],
+      "retrieval": {
+        "latency_ms": 330.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "71:9",
+            "documentId": 71,
+            "documentName": "20-backend-database.md",
+            "chunkIndex": 9,
+            "sectionPath": "Backend: database, SQL, indexes > 4. 数据库、SQL 与索引 > 4.5 Flyway",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "64:18",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 18,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.7 数据库迁移与自动填充",
+            "pageNo": null,
+            "score": 0.03225806451612903
+          },
+          {
+            "refNo": 3,
+            "chunkId": "55:2",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 2,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 1. 全局约定",
+            "pageNo": null,
+            "score": 0.03057889822595705
+          },
+          {
+            "refNo": 4,
+            "chunkId": "55:0",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 0,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测）",
+            "pageNo": null,
+            "score": 0.030330882352941176
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:3",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 3,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 2. 已实现能力 > Day 1：工程骨架与认证 / 知识库 / 上传",
+            "pageNo": null,
+            "score": 0.03007688828584351
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "71:9"
+        ]
+      },
+      "answer": {
+        "session_id": 35,
+        "user_message_id": 70,
+        "assistant_message_id": 71,
+        "text": "已应用的迁移文件不应直接修改，需要改表结构时应新增迁移脚本（当前项目下一步应使用 `V3__xxx.sql`）[1][3]。\n\n具体要点：\n- `flyway_schema_history` 表记录已经执行过的版本，已应用的迁移文件不要直接修改[1]；\n- 后续所有结构变更只能追加新版本脚本，如 `V3__xxx.sql`；项目当前只有 V1、V2，还没有 V3[1][3]；\n- 项目不使用 Hibernate `ddl-auto=update`，而是用 Flyway 管理 schema，从而保证可审计、可复现、环境一致[1][2]。",
+        "citations": 3,
+        "usage": {
+          "promptTokens": 1702,
+          "completionTokens": 249
+        },
+        "latency_ms": 1975,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.333333,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "55:2",
+          "64:18"
+        ]
+      }
+    },
+    {
+      "id": "s21",
+      "category": "single_doc",
+      "question": "既然已经使用 JWT，为什么后端过滤器每次请求还要用 sub 查数据库？查库结果分别怎么处理？",
+      "answerable": true,
+      "reference_answer": "因为 JWT 只能证明 token 曾经合法签发且未过期，不能反映之后的用户禁用、改角色等变化。过滤器会用 sub 查库：用户存在且为 ACTIVE 时建立 AuthUser 认证上下文，被禁用或删除则不认证，受保护资源最终返回 4010。这是“权限以数据库当前状态为准”的取舍，多一次查询换取即时生效。",
+      "relevant_chunk_ids": [
+        "72:3"
+      ],
+      "relevant_corpus_refs": [
+        "21-backend-auth.md:3"
+      ],
+      "retrieval": {
+        "latency_ms": 238.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "72:3",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.4 为什么有了 JWT 还要每次请求查库？",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:19",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 19,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.1 认证边界：token 合法 ≠ 永远有效",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 3,
+            "chunkId": "64:6",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 6,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.3 请求如何被认证：Spring Security 过滤链",
+            "pageNo": null,
+            "score": 0.03149801587301587
+          },
+          {
+            "refNo": 4,
+            "chunkId": "72:1",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 1,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.2 Spring Security 核心组件",
+            "pageNo": null,
+            "score": 0.030330882352941176
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:3",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 3,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 2. 当前可以写进简历的要点（截至 2026-12-30）",
+            "pageNo": null,
+            "score": 0.02904040404040404
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "72:3"
+        ]
+      },
+      "answer": {
+        "session_id": 36,
+        "user_message_id": 72,
+        "assistant_message_id": 73,
+        "text": "## 为什么每次请求还要用 `sub` 查数据库\n\n因为 JWT 本身**只能证明“这个 token 曾经合法签发且未过期”，不能反映签发之后用户被禁用、角色变更等状态变化**[1]。所以本项目的过滤器不信任 token 里的身份信息，而是用 `sub`（即 username）重新查库，坚持“**权限以数据库当前状态为准**”的取舍：多一次 DB 查询，换来禁用用户即时生效[1]。\n\n需要注意的是，虽然 `JwtService.generateToken` 里放了 `uid` claim，但过滤器**并未使用 `uid`**，也不是“用 token 里的 id 直接信任”[1][3]。\n\n## 查库结果的处理\n\n- **用户存在且状态为 `ACTIVE`**：构造 `UsernamePasswordAuthenticationToken` 并放入 `SecurityContextHolder`（建立 `AuthUser` 的认证上下文）[1][3]。\n- **用户被禁用或已删除**：不认证，清空安全上下文[1][3]。\n- **token 无效/解析失败**：只清空 `SecurityContext`，**不直接写响应**，继续走 filter chain——这样公开接口即使携带坏 token 也不会被误拦[2][3]。\n- **受保护资源**：最终由 `AuthenticationEntryPoint` 返回 4010（本项目为 HTTP 200 + 业务码 4010）[1][2][3]。\n\n## 相关取舍与不足\n\n这套设计的代价是每次请求多一次 DB 查询，换取禁用即时失效；目前也**没有 refresh token / 登出黑名单**[2]。资料也指出这是可改进点：大流量下可缓存用户状态，或使用短有效期 + 撤销机制[1]。",
+        "citations": 3,
+        "usage": {
+          "promptTokens": 1321,
+          "completionTokens": 591
+        },
+        "latency_ms": 2936,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.333333,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "60:19",
+          "64:6"
+        ]
+      }
+    },
+    {
+      "id": "s22",
+      "category": "single_doc",
+      "question": "带 Accept: text/event-stream 的请求在 SSE 建立前发生参数校验失败（4001）时，为什么原先客户端拿不到 4001 的 Result？Day 4 的修复方式是什么？",
+      "answerable": true,
+      "reference_answer": "因为原异常处理器直接返回 Result<Void>，内容协商由 Accept 决定；此时没有可用的 HttpMessageConverter，Spring 抛出 HttpMediaTypeNotAcceptableException，客户端拿到 500 或空响应。修复是让 GlobalExceptionHandler 统一返回 ResponseEntity<Result<Void>>，并显式设置 contentType 为 MediaType.APPLICATION_JSON，从而无论 Accept 是什么都返回 JSON 错误体。",
+      "relevant_chunk_ids": [
+        "73:5"
+      ],
+      "relevant_corpus_refs": [
+        "22-backend-validation.md:5"
+      ],
+      "retrieval": {
+        "latency_ms": 298.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "73:5",
+            "documentId": 73,
+            "documentName": "22-backend-validation.md",
+            "chunkIndex": 5,
+            "sectionPath": "Backend: validation, exceptions, traceId > 6. 参数校验、异常与 traceId > 6.3 全局异常处理",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "59:34",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 34,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 6. 问题与修复记录",
+            "pageNo": null,
+            "score": 0.03225806451612903
+          },
+          {
+            "refNo": 3,
+            "chunkId": "74:15",
+            "documentId": 74,
+            "documentName": "23-backend-testing.md",
+            "chunkIndex": 15,
+            "sectionPath": "Backend: tests, integration, acceptance > 10. 测试：单元、集成、验收 > 10.3 开发过程中真实修过的 bug（Day 2–Day 4，面试可讲）",
+            "pageNo": null,
+            "score": 0.031024531024531024
+          },
+          {
+            "refNo": 4,
+            "chunkId": "67:21",
+            "documentId": 67,
+            "documentName": "16-learning-day4-chat.md",
+            "chunkIndex": 21,
+            "sectionPath": "Learning guide: Day 4 chat > 8. Day 4 对话（已实现） > 8.6 SSE 流式与断连取消",
+            "pageNo": null,
+            "score": 0.030536130536130537
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:30",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 30,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.8 真实 Bug 与修复",
+            "pageNo": null,
+            "score": 0.029957522915269395
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "73:5"
+        ]
+      },
+      "answer": {
+        "session_id": 37,
+        "user_message_id": 74,
+        "assistant_message_id": 75,
+        "text": "**原因（原缺陷）**：带 `Accept: text/event-stream` 的 SSE 请求在流建立前发生同步校验失败（如参数校验 `4001`、非本人会话 `4030`）时，`GlobalExceptionHandler` 原先直接返回 `Result<Void>`。Spring MVC 会按请求的 `Accept` 头做内容协商来挑选 `HttpMessageConverter`，但此时找不到能把错误体写成 `text/event-stream` 的转换器（或与已设置的 JSON 不匹配），于是在写错误响应时又抛出 `HttpMediaTypeNotAcceptableException`，客户端最终拿到 500 或空响应，而不是 `code=4001` 的统一 `Result`。非流式请求正常，所以这是只在 SSE 场景暴露的问题 [1][2][3][5]。\n\n**Day 4 修复方式**：`GlobalExceptionHandler` 的异常处理器统一改为返回 `ResponseEntity<Result<Void>>`，并显式设置 `contentType(MediaType.APPLICATION_JSON)`。这样无论请求的 `Accept` 是什么，流建立前的错误都固定返回 JSON 错误体，不会被协商成 406/500 [1][2][3][5]。\n\n**边界与验证**：该修复只覆盖\"流建立前\"的同步错误；流建立后（HTTP 200、`text/event-stream`）的失败仍通过 SSE `event:error` 发送，不再经过全局异常处理器 [1][2][4]。验收专门断言\"非所有者 SSE 请求同步返回 4030 JSON、Content-Type 不是 `text/event-stream`\"，空白问题的 `4001` 用 `stream=false` 验证同步错误路径 [2]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1617,
+          "completionTokens": 414
+        },
+        "latency_ms": 2291,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "59:34",
+          "60:30",
+          "67:21",
+          "74:15"
+        ]
+      }
+    },
+    {
+      "id": "s23",
+      "category": "single_doc",
+      "question": "Day 4 验收脚本的通过和失败项数分别是多少？它通过什么方式抓取 SSE 流？",
+      "answerable": true,
+      "reference_answer": "Day 4 验收脚本为 27 项通过、0 失败；它只用 Python 标准库，通过真实 HTTP 抓取 SSE 流。",
+      "relevant_chunk_ids": [
+        "74:9"
+      ],
+      "relevant_corpus_refs": [
+        "23-backend-testing.md:9"
+      ],
+      "retrieval": {
+        "latency_ms": 286.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "74:9",
+            "documentId": 74,
+            "documentName": "23-backend-testing.md",
+            "chunkIndex": 9,
+            "sectionPath": "Backend: tests, integration, acceptance > 10. 测试：单元、集成、验收 > 10.2 端到端验收（四个脚本分开看）",
+            "pageNo": null,
+            "score": 0.032266458495966696
+          },
+          {
+            "refNo": 2,
+            "chunkId": "74:12",
+            "documentId": 74,
+            "documentName": "23-backend-testing.md",
+            "chunkIndex": 12,
+            "sectionPath": "Backend: tests, integration, acceptance > 10. 测试：单元、集成、验收 > 10.2 端到端验收（四个脚本分开看）",
+            "pageNo": null,
+            "score": 0.031099324975891997
+          },
+          {
+            "refNo": 3,
+            "chunkId": "69:4",
+            "documentId": 69,
+            "documentName": "18-backend-http-rest.md",
+            "chunkIndex": 4,
+            "sectionPath": "Backend: HTTP, REST, Result > 2. HTTP、REST 与统一响应 > 2.2 为什么本项目\"HTTP 状态码总是 200，业务码在 body 里\"？",
+            "pageNo": null,
+            "score": 0.030536130536130537
+          },
+          {
+            "refNo": 4,
+            "chunkId": "74:7",
+            "documentId": 74,
+            "documentName": "23-backend-testing.md",
+            "chunkIndex": 7,
+            "sectionPath": "Backend: tests, integration, acceptance > 10. 测试：单元、集成、验收 > 10.2 端到端验收（四个脚本分开看）",
+            "pageNo": null,
+            "score": 0.029418126757516764
+          },
+          {
+            "refNo": 5,
+            "chunkId": "65:51",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 51,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.11 Day 2 验收与边界（别夸大）",
+            "pageNo": null,
+            "score": 0.02886002886002886
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "74:9"
+        ]
+      },
+      "answer": {
+        "session_id": 38,
+        "user_message_id": 76,
+        "assistant_message_id": 77,
+        "text": "Day 4 验收脚本 `scripts/day4-acceptance-test.py` 的结果是 **27 项通过 / 0 失败** [1][2]；该脚本只用 Python 标准库，通过**真实 HTTP 抓取 SSE 流** [1]。\n\n补充说明：这个脚本覆盖健康检查、OpenAPI 暴露 chat 接口、注册与登录两个用户、创建 PRIVATE 知识库与空知识库、上传 Markdown 到 READY 等 [1]。其中的 27 这个数字不能用来证明检索相关性、回答准确率或生产可靠性，也不能与 Day 1、2、3 验收脚本的结果相加当作“总验收项” [2]。",
+        "citations": 2,
+        "usage": {
+          "promptTokens": 1559,
+          "completionTokens": 208
+        },
+        "latency_ms": 1495,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.5,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "74:12"
+        ]
+      }
+    },
+    {
+      "id": "s24",
+      "category": "single_doc",
+      "question": "本项目为什么使用消息队列（MQ）来处理上传请求？",
+      "answerable": true,
+      "reference_answer": "为了解耦上传请求与耗时的解析、切块、Embedding、索引，使上传接口能快速返回，并把长任务从同步 HTTP 中拆出来，交由消费者和恢复调度推进。",
+      "relevant_chunk_ids": [
+        "75:0"
+      ],
+      "relevant_corpus_refs": [
+        "24-backend-concepts.md:0"
+      ],
+      "retrieval": {
+        "latency_ms": 241.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "75:0",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 0,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.1 异步消息与事务 afterCommit",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "75:1",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 1,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.1 异步消息与事务 afterCommit",
+            "pageNo": null,
+            "score": 0.031754032258064516
+          },
+          {
+            "refNo": 3,
+            "chunkId": "65:12",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.3 RabbitMQ 拓扑、确认与 DLQ 的真实边界",
+            "pageNo": null,
+            "score": 0.031024531024531024
+          },
+          {
+            "refNo": 4,
+            "chunkId": "64:16",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 16,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.6 统一响应、异常与 traceId",
+            "pageNo": null,
+            "score": 0.03057889822595705
+          },
+          {
+            "refNo": 5,
+            "chunkId": "64:11",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 11,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.5 文档上传：Day 1 最值得读的流程（Day 2 已接上异步发布）",
+            "pageNo": null,
+            "score": 0.030017921146953404
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "75:0"
+        ]
+      },
+      "answer": {
+        "session_id": 39,
+        "user_message_id": 78,
+        "assistant_message_id": 79,
+        "text": "本项目使用消息队列（MQ）主要是为了解耦上传请求与耗时的后处理工作 [1]：\n\n- **解耦上传与耗时操作**：把解析、切块、Embedding、索引等耗时步骤从上传请求中拆出去 [1]；\n- **上传接口快速返回**：上传时事务里只写 DB（文档/任务为 `PENDING`）并注册 `afterCommit`，提交后才发送消息，接口立即返回 `status=PENDING`，不必等待整个入库链路完成 [1][5]；\n- **把\"长任务\"从同步 HTTP 里拆出来**：交由消费者和恢复调度推进 [1]。\n\n需要注意的边界：发送失败不会回滚上传，文档/任务保持 `PENDING`，由恢复调度在 60 秒后按 `publish_attempts<3` 补发，达到上限置 `FAILED` [1][2]；极端情况下\"事务已提交、进程立刻崩溃、afterCommit 还没执行\"消息不会发出，同样靠恢复扫描补发，这不是生产级事务消息方案（未使用 Outbox/本地消息表）[2][3]。另外，解析/入库等业务失败在处理器内 catch 后 `markFailed` 并正常返回，AUTO ack，因此业务失败不会进 DLQ [2][3]。",
+        "citations": 4,
+        "usage": {
+          "promptTokens": 1631,
+          "completionTokens": 366
+        },
+        "latency_ms": 2091,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.25,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "64:11",
+          "65:12",
+          "75:1"
+        ]
+      }
+    },
+    {
+      "id": "s25",
+      "category": "single_doc",
+      "question": "BM25 中的参数 b 控制什么？当 b 设为 0 时会发生什么？",
+      "answerable": true,
+      "reference_answer": "参数 b 控制文档长度归一化强度：b 越接近 1，长文档被惩罚得越明显；b 为 0 时不做长度归一化。",
+      "relevant_chunk_ids": [
+        "76:0"
+      ],
+      "relevant_corpus_refs": [
+        "25-tech-bm25-vector-rrf.md:0"
+      ],
+      "retrieval": {
+        "latency_ms": 209.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "76:0",
+            "documentId": 76,
+            "documentName": "25-tech-bm25-vector-rrf.md",
+            "chunkIndex": 0,
+            "sectionPath": "Technical notes: BM25, kNN, RRF, hybrid retrieval > BM25 基础",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:41",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 41,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.02964426877470356
+          },
+          {
+            "refNo": 3,
+            "chunkId": "52:6",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 6,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 2. 已实现能力 > Day 3：检索 API（`POST /api/v1/knowledge-bases/{kbId}/retrieval`）",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 4,
+            "chunkId": "54:5",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 5,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 1. 通用约定 > 1.4 分页结构 `PageResult<T>`",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "53:47",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 47,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.7 检索与 Rerank",
+            "pageNo": null,
+            "score": 0.015873015873015872
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "76:0"
+        ]
+      },
+      "answer": {
+        "session_id": 40,
+        "user_message_id": 80,
+        "assistant_message_id": 81,
+        "text": "BM25 的参数 `b` 控制**文档长度归一化强度**：`b` 越接近 1，长文档被惩罚得越明显；当 `b` 设为 0 时，**不做长度归一化** [1]。",
+        "citations": 1,
+        "usage": {
+          "promptTokens": 1630,
+          "completionTokens": 65
+        },
+        "latency_ms": 977,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 1.0,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": []
+      }
+    },
+    {
+      "id": "s26",
+      "category": "single_doc",
+      "question": "在 Elasticsearch 中使用 IK Analyzer 做中文检索时，索引和查询分别推荐使用哪种分词模式？",
+      "answerable": true,
+      "reference_answer": "常见配置是索引时使用 ik_max_word，检索时使用 ik_smart。ik_max_word 切分更细、召回率高，适合建立索引；ik_smart 粒度较粗、歧义更少，适合搜索查询。",
+      "relevant_chunk_ids": [
+        "77:1"
+      ],
+      "relevant_corpus_refs": [
+        "26-tech-analyzers-indexing-chunking.md:1"
+      ],
+      "retrieval": {
+        "latency_ms": 213.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "77:1",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > IK 分析器",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "77:3",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 3,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > ES 索引与字段映射",
+            "pageNo": null,
+            "score": 0.03225806451612903
+          },
+          {
+            "refNo": 3,
+            "chunkId": "65:37",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 37,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.8 ES 索引与写入",
+            "pageNo": null,
+            "score": 0.03125763125763126
+          },
+          {
+            "refNo": 4,
+            "chunkId": "62:1",
+            "documentId": 62,
+            "documentName": "11-learning-rag-map.md",
+            "chunkIndex": 1,
+            "sectionPath": "Learning guide: RAG map > 2. RAG 最小知识地图（先建立框架，后面逐日填充）",
+            "pageNo": null,
+            "score": 0.029910714285714284
+          },
+          {
+            "refNo": 5,
+            "chunkId": "53:67",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 67,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 7. 关键设计取舍",
+            "pageNo": null,
+            "score": 0.02976190476190476
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "77:1"
+        ]
+      },
+      "answer": {
+        "session_id": 41,
+        "user_message_id": 82,
+        "assistant_message_id": 83,
+        "text": "在 Elasticsearch 中使用 IK Analyzer 做中文检索时，推荐索引和查询分别采用以下分词模式：\n\n- **索引阶段：`ik_max_word`**。该模式会尽可能多地切分出词语，因此召回率较高，适合建立索引。\n- **查询阶段：`ik_smart`**。该模式以较粗粒度切分，产生的歧义更少，适合搜索查询。\n\n这种组合的常见配置是索引时使用 `ik_max_word`、检索时使用 `ik_smart`，并且可以通过自定义词典补充业务专名 [1]。项目在实际切换中也采用相同方案：索引使用 `ik_max_word`，检索使用 `ik_smart` [5]。",
+        "citations": 2,
+        "usage": {
+          "promptTokens": 1421,
+          "completionTokens": 221
+        },
+        "latency_ms": 1406,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.5,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "53:67"
+        ]
+      }
+    },
+    {
+      "id": "s27",
+      "category": "single_doc",
+      "question": "Outbox 本地消息表主要用来解决什么问题？它能解决 Redis 预扣与 MQ 的跨系统原子性吗？",
+      "answerable": true,
+      "reference_answer": "Outbox 本地消息表主要解决本地数据库事务提交与向消息队列发送事件无法原子完成的双写问题。它不能解决 Redis 预扣与 MQ 的跨系统原子性，也不能自动解决消费者重复，需要配合幂等和重试。",
+      "relevant_chunk_ids": [
+        "78:1"
+      ],
+      "relevant_corpus_refs": [
+        "27-tech-reliability-llm.md:1"
+      ],
+      "retrieval": {
+        "latency_ms": 268.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "78:1",
+            "documentId": 78,
+            "documentName": "27-tech-reliability-llm.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: reliability, SSE, refusals, LLM client > Outbox 本地消息表",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:18",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 18,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 6. 当前不能写 / 需要等实现后再写的部分",
+            "pageNo": null,
+            "score": 0.031754032258064516
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:17",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 17,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 6. 当前不能写 / 需要等实现后再写的部分",
+            "pageNo": null,
+            "score": 0.029273504273504274
+          },
+          {
+            "refNo": 4,
+            "chunkId": "54:52",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 52,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 会话与消息接口（含 SSE） > 6.4 提问（非流式）`POST /api/v1/chat-sessions/{sessionId}/messages?stream=false`",
+            "pageNo": null,
+            "score": 0.029030910609857977
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:39",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 39,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.028665028665028666
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "78:1"
+        ]
+      },
+      "answer": {
+        "session_id": 42,
+        "user_message_id": 84,
+        "assistant_message_id": 85,
+        "text": "Outbox 本地消息表主要用来解决**双写问题**：本地数据库事务提交与向消息队列发送事件这两件事无法原子完成。它的做法是——业务数据与待发送消息在同一个数据库事务中写入，再由后台任务扫描并投递消息，投递成功后标记为已发送 [1]。\n\n它**不能**解决 Redis 预扣与 MQ 之间的跨系统原子性；同时也不能自动解决消费者重复消费的问题，需要配合幂等和重试机制 [1]。\n\n补充一点背景：在当前项目的实现进度中，Outbox/本地消息表仍属于\"不能写、需等实现后再写\"的部分，尚未落地 [2][3]。",
+        "citations": 3,
+        "usage": {
+          "promptTokens": 1526,
+          "completionTokens": 206
+        },
+        "latency_ms": 2224,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.333333,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "60:17",
+          "60:18"
+        ]
+      }
+    },
+    {
+      "id": "s28",
+      "category": "single_doc",
+      "question": "做检索评测时，为了让不同评测结果可比，需要固定哪些条件？",
+      "answerable": true,
+      "reference_answer": "必须固定语料、查询集、Embedding 模型、topK 和生成参数，否则指标不可比较。",
+      "relevant_chunk_ids": [
+        "79:4"
+      ],
+      "relevant_corpus_refs": [
+        "28-tech-citations-sessions-eval.md:4"
+      ],
+      "retrieval": {
+        "latency_ms": 229.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "62:3",
+            "documentId": 62,
+            "documentName": "11-learning-rag-map.md",
+            "chunkIndex": 3,
+            "sectionPath": "Learning guide: RAG map > 2. RAG 最小知识地图（先建立框架，后面逐日填充）",
+            "pageNo": null,
+            "score": 0.030798389007344232
+          },
+          {
+            "refNo": 2,
+            "chunkId": "75:8",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 8,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.4 解析与切块基础",
+            "pageNo": null,
+            "score": 0.028309409888357256
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:23",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 23,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.5 混合检索：BM25 + kNN + RRF 与“证据”不是一回事",
+            "pageNo": null,
+            "score": 0.027479766610201392
+          },
+          {
+            "refNo": 4,
+            "chunkId": "54:42",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 42,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 5. 检索接口 > 5.1 `POST /api/v1/knowledge-bases/{kbId}/retrieval`",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 5,
+            "chunkId": "76:3",
+            "documentId": 76,
+            "documentName": "25-tech-bm25-vector-rrf.md",
+            "chunkIndex": 3,
+            "sectionPath": "Technical notes: BM25, kNN, RRF, hybrid retrieval > 混合检索",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          }
+        ],
+        "hit_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "first_relevant_rank": null,
+        "matched_chunk_ids": []
+      },
+      "answer": {
+        "session_id": 43,
+        "user_message_id": 86,
+        "assistant_message_id": 87,
+        "text": "依据现有资料，能明确回答的部分有限：\n\n- 评测不能只凭主观“看起来不错”，需要**固定问题集、标注、指标与可比实验**，这样不同评测结果才具备可比性 [1]。\n- 资料还指出，当前尚未建立评测集，也没有报告，因此检索与回答质量目前没有数据支撑 [1]。\n- 资料同时提醒，在检索评测前不能声称参数是最优，暗示评测参数需先固定再比较 [2]。\n\n至于“需要固定的具体条件清单”（例如是否固定切块参数、Embedding 模型版本、topK、candidateSize、RRF 的 k 值或是否启用 Rerank 等），上述资料没有逐条列明，因此知识库中没有足够依据给出完整清单。",
+        "citations": 2,
+        "usage": {
+          "promptTokens": 1381,
+          "completionTokens": 405
+        },
+        "latency_ms": 4214,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "correct_citations": 0,
+        "covered_relevant": 0,
+        "citation_precision": 0.0,
+        "citation_coverage": 0.0,
+        "incorrect_chunk_ids": [
+          "62:3",
+          "75:8"
+        ]
+      }
+    },
+    {
+      "id": "s29",
+      "category": "single_doc",
+      "question": "系统对 JWT 的刷新与吊销是如何处理的？如果用户被禁用，其旧的 token 还能用吗？",
+      "answerable": true,
+      "reference_answer": "系统没有 JWT 刷新或吊销机制，修改密码后旧 token 仍可使用直至过期。但由于过滤器每次请求都会重新查库并要求用户处于 UserStatus.ACTIVE，禁用用户的旧 token 会被拒绝并返回 4010。",
+      "relevant_chunk_ids": [
+        "53:64"
+      ],
+      "relevant_corpus_refs": [
+        "02-architecture.md:64"
+      ],
+      "retrieval": {
+        "latency_ms": 316.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "72:3",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.4 为什么有了 JWT 还要每次请求查库？",
+            "pageNo": null,
+            "score": 0.032266458495966696
+          },
+          {
+            "refNo": 2,
+            "chunkId": "53:64",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 64,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.10 安全与信任边界",
+            "pageNo": null,
+            "score": 0.032018442622950824
+          },
+          {
+            "refNo": 3,
+            "chunkId": "64:4",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 4,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.2 登录与 JWT",
+            "pageNo": null,
+            "score": 0.03128054740957967
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:19",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 19,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.1 认证边界：token 合法 ≠ 永远有效",
+            "pageNo": null,
+            "score": 0.031009615384615385
+          },
+          {
+            "refNo": 5,
+            "chunkId": "55:7",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 7,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.1 `kb_user`",
+            "pageNo": null,
+            "score": 0.029631255487269532
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "53:64"
+        ]
+      },
+      "answer": {
+        "session_id": 44,
+        "user_message_id": 88,
+        "assistant_message_id": 89,
+        "text": "**JWT 的刷新与吊销：系统目前都没有实现。**\n\n- 没有 refresh token，也没有登出黑名单；因此 JWT 本身无法被主动吊销。修改密码后，旧 token 仍可使用到过期为止 [2][3]。JWT 的有效期是 24 小时 [3]。\n- 这是无状态 JWT 的常见代价；资料中也把它列为可以改进的点，例如使用短有效期加撤销机制，或缓存用户状态 [1]。\n\n**用户被禁用后，旧 token 会立即失效，但不能据此认为 token 已被吊销。**\n\n系统的做法是：认证过滤器在每次请求时都用 `sub`（用户名）重新查库，只有用户存在且状态为 `ACTIVE`，才会建立 `AuthUser` 的认证上下文；用户被禁用或删除时，过滤器不建立认证，受保护资源最终返回 `4010` [1][2][4]。因此，用户被禁用后，其旧 token 立刻不可用，不必等 24 小时过期；代价是每次请求多一次数据库查询。这是“权限以数据库当前状态为准”的取舍 [1][3][4]。\n\n补充细节：\n- 过滤器解析失败时，只清空 SecurityContext，不直接写响应；否则公开接口携带过期 token 时会被误拦。受保护接口由入口点返回 4010 [4]。\n- 系统没有角色表，所有登录用户身份等价（`ROLE_USER`）[5]。\n- `uid` claim 并未被过滤器使用；不要误认为系统会用 token 里的 id 直接信任用户身份 [1]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1457,
+          "completionTokens": 471
+        },
+        "latency_ms": 3971,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "55:7",
+          "60:19",
+          "64:4",
+          "72:3"
+        ]
+      }
+    },
+    {
+      "id": "s30",
+      "category": "single_doc",
+      "question": "Day 2 异步入库链路中，业务处理失败的消息会被拒绝并进入 DLQ 吗？实际是怎么处理的？",
+      "answerable": true,
+      "reference_answer": "不会仅因业务处理失败就进入 DLQ。IngestMessageConsumer 只负责 MDC 和调用，所以业务失败消息会被 ack，DB 中任务/文档标记为 FAILED；DLQ 主要接收无法正常消费或转换的消息，例如消息体不是合法 JSON、监听器内部在处理器 try 之外抛出的异常等。",
+      "relevant_chunk_ids": [
+        "65:13"
+      ],
+      "relevant_corpus_refs": [
+        "14-learning-day2-ingest.md:13"
+      ],
+      "retrieval": {
+        "latency_ms": 340.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "65:13",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 13,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.3 RabbitMQ 拓扑、确认与 DLQ 的真实边界",
+            "pageNo": null,
+            "score": 0.031746031746031744
+          },
+          {
+            "refNo": 2,
+            "chunkId": "65:12",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.3 RabbitMQ 拓扑、确认与 DLQ 的真实边界",
+            "pageNo": null,
+            "score": 0.03028233151183971
+          },
+          {
+            "refNo": 3,
+            "chunkId": "65:44",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 44,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.10 面试问答（Day 2 高频）",
+            "pageNo": null,
+            "score": 0.030090497737556562
+          },
+          {
+            "refNo": 4,
+            "chunkId": "75:1",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 1,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.1 异步消息与事务 afterCommit",
+            "pageNo": null,
+            "score": 0.029877369007803793
+          },
+          {
+            "refNo": 5,
+            "chunkId": "53:39",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 39,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.4 异步入库流水线",
+            "pageNo": null,
+            "score": 0.029709507042253523
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "65:13"
+        ]
+      },
+      "answer": {
+        "session_id": 45,
+        "user_message_id": 90,
+        "assistant_message_id": 91,
+        "text": "**不会。**业务处理失败的消息不会进入 DLQ；这类消息仍会被正常 ack。\n\n**实际处理流程：**\n\n1. 监听容器使用 Spring Boot 默认的 **AUTO ack**：`@RabbitListener` 方法正常返回后，消息即被确认，代码中没有 `basicAck`、`basicNack` 或 `basicReject` [2][5]。\n2. `IngestProcessor.process` 在内部用 try/catch 捕获所有异常（包括解析失败、空文本、DB/ES 异常），在 catch 分支中调用 `markFailed`，把文档状态设为 `FAILED`，并对任务做相应处理；该方法随后**正常返回** [2][3][5]。\n3. `IngestMessageConsumer` 只负责 MDC 和调用处理器。因此业务失败消息会被 ack，同时数据库里的任务和文档被置为 `FAILED`，消息不会触发重试，也不进死信队列 [1][2][5]。\n\n**DLQ 负责接收哪些消息：**只有消息无法正常消费或转换时才会进入 DLQ，例如消息体不是合法 JSON，或者监听器内部在处理器 try 块之外抛出未处理异常；此时 Spring AMQP 会拒绝消息，并按 `default-requeue-rejected=false` 通过 DLX 将其路由到 `rag.ingest.dlq` [1][4][5]。因此不能笼统地说“处理失败会进 DLQ” [1]。\n\n**补充：当前没有的能力与重试方式：**\n- 当前没有消费者 auto retry/backoff、手动 ack、基于消息 attempt 的延迟重试队列，也没有 DLQ 重放控制台、自动重放消费者或 DLQ 监控告警；DLQ 是兜底通道，不是自动重试机制 [1][4]。\n- 失败后的重新处理靠人工或脚本调用 `POST reindex`，由重建或恢复调度驱动；恢复调度只扫描数据库中的 `PENDING` 或超时 `PROCESSING` 任务 [1][4][5]。\n- 整体语义是 at-least-once：消费者崩溃时，未 ack 的消息会被重投，因此需要幂等 [1]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1819,
+          "completionTokens": 722
+        },
+        "latency_ms": 3845,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "53:39",
+          "65:12",
+          "65:44",
+          "75:1"
+        ]
+      }
+    },
+    {
+      "id": "m01",
+      "category": "multi_doc",
+      "question": "Day 3 的端到端验收脚本通过了多少项、该结果是在什么模型配置下重跑得到的？该脚本用什么方式做断言，主要覆盖了哪些检索相关场景，又明确说明它不能证明什么？",
+      "answerable": true,
+      "reference_answer": "Day 3 验收脚本 14 项全部通过（14/14、0 失败），这一结果是在真实 BGE-M3 / DeepSeek + IK 配置下重跑得到的，证据为 .tmp\\day3-acceptance-test-post-ik.log。该脚本只用 Python 标准库，不直接查 ES/MySQL，全部通过应用 HTTP API 断言，覆盖健康检查 UP、OpenAPI 暴露 retrieval、注册登录两个用户、创建 PRIVATE 知识库并上传含 Redis 预扣库存内容的 Markdown 到 READY、HYBRID 模式返回 hits（mode=HYBRID、命中来源属于已上传文档、refNo 从 1 连续且 hits 数 ≤ topK=5）、VECTOR 模式 topK=3 返回 hits、topK=21 返回 4001、非所有者访问 PRIVATE 知识库返回 4030；但它只证明检索接口能通、权限制约与基本相关性，不证明语义召回质量、真实 Embedding/Rerank 效果或指标提升。",
+      "relevant_chunk_ids": [
+        "52:42",
+        "74:9"
+      ],
+      "relevant_corpus_refs": [
+        "01-readme.md:42",
+        "23-backend-testing.md:9"
+      ],
+      "retrieval": {
+        "latency_ms": 269.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "52:24",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 24,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 6. 测试与验收 > 6.2 验收脚本",
+            "pageNo": null,
+            "score": 0.0315136476426799
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:9",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 9,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 2. 当前可以写进简历的要点（截至 2026-12-30）",
+            "pageNo": null,
+            "score": 0.03131881575727918
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:35",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 35,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.11 测试基础设施与验收边界",
+            "pageNo": null,
+            "score": 0.03021353930031804
+          },
+          {
+            "refNo": 4,
+            "chunkId": "52:25",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 25,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 6. 测试与验收 > 6.3 本轮验证结果",
+            "pageNo": null,
+            "score": 0.028991596638655463
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:42",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 42,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 9. 验证记录",
+            "pageNo": null,
+            "score": 0.027984344422700584
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 0.2,
+        "first_relevant_rank": 5,
+        "matched_chunk_ids": [
+          "52:42"
+        ]
+      },
+      "answer": {
+        "error": "Chat m01 failed: {'code': 6003, 'message': '模型服务调用失败', 'data': None, 'traceId': 'd8617b82bd054cb499f6dc374308d1b6'}"
+      }
+    },
+    {
+      "id": "m02",
+      "category": "multi_doc",
+      "question": "一份带多级标题的 Markdown 文档上传入库后，切块规则如何决定每个文本块的内容，这些块写入 ES 时文档 _id 是什么格式？如果同一批切块重复调用入库，ES 为什么不会产生重复数据，又靠什么参数保证写入后立即可查？",
+      "answerable": true,
+      "reference_answer": "TextChunker 在解析块内按 600 字窗口、80 字重叠切分，超长段落继续切分，并保留所属标题路径（sectionPath）与页码；写入 ES 时每个 chunk 的 _id 固定为 {documentId}:{chunkIndex}，因此重复写入同一 chunk 是覆盖而非新增，具备幂等性；bulk 请求使用 refresh=true，使写入后立即可查。",
+      "relevant_chunk_ids": [
+        "53:43",
+        "65:39"
+      ],
+      "relevant_corpus_refs": [
+        "02-architecture.md:43",
+        "14-learning-day2-ingest.md:39"
+      ],
+      "retrieval": {
+        "latency_ms": 313.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "77:2",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 2,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > 切块策略",
+            "pageNo": null,
+            "score": 0.03177805800756621
+          },
+          {
+            "refNo": 2,
+            "chunkId": "65:39",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 39,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.8 ES 索引与写入",
+            "pageNo": null,
+            "score": 0.02976190476190476
+          },
+          {
+            "refNo": 3,
+            "chunkId": "75:7",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 7,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.4 解析与切块基础",
+            "pageNo": null,
+            "score": 0.028612012987012988
+          },
+          {
+            "refNo": 4,
+            "chunkId": "53:43",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 43,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.6 解析与切块",
+            "pageNo": null,
+            "score": 0.028531243721117136
+          },
+          {
+            "refNo": 5,
+            "chunkId": "57:9",
+            "documentId": 57,
+            "documentName": "06-day2-report.md",
+            "chunkIndex": 9,
+            "sectionPath": "Day 2 验收报告：异步入库、解析切块、Embedding 与 Elasticsearch 索引 > 4. 验收结果 > 4.2 Day 2 端到端验收",
+            "pageNo": null,
+            "score": 0.02761904761904762
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "53:43",
+          "65:39"
+        ]
+      },
+      "answer": {
+        "session_id": 47,
+        "user_message_id": 93,
+        "assistant_message_id": 94,
+        "text": "一份带多级标题的 Markdown 文档入库后，切块与写入规则如下：\n\n1. **解析与标题路径**：Markdown 会按标题层级生成 `sectionPath`（例如“秒杀系统 > 一致性与补偿”），并忽略 fenced code 里的 `#` 标题；识别标题前会先剥掉开头的 BOM，避免首个标题路径丢失或错误 [3][4]。解析结果按解析块分别切分，`sectionPath`、`pageNo` 会继承到 chunk [3][4]。\n\n2. **切块内容如何确定**：默认每块约 **600 字符**，相邻块重叠 **80 字符**（overlap 最多取 size/2）[1][3]。切块在解析块内按窗口切分，超长段落继续切；边界会在后半段倒序寻找标点、换行或空白等自然边界，尽量在句号、问号或换行处结束 [1][3][4]。因此每个块的内容是该解析块内的一段窗口文本，并保留所属章节路径等元数据；验收也确认了 chunk 有序、无 BOM、Markdown 标题路径/正文标记保留 [5]。\n\n3. **写入 ES 的 `_id` 格式**：批量文档的 `_id` 固定为 **`{documentId}:{chunkIndex}`** [2]。\n\n4. **重复入库为何不产生重复数据**：因为同一文档同一 chunk 的 `_id` 固定且确定，重复写入同一个 chunk 是**覆盖而不是新增**，这是幂等/重索引的基础之一 [2]。验收中也验证了重索引后 chunk/ES 不重复、手工重投同一消息后数量不变 [5]。\n\n5. **写入后立即可查的参数**：写入时使用 **`POST /{index}/_bulk?refresh=true`**，其中 `refresh=true` 让写后立即可查；代价是刷新开销，但当前数据量小可接受 [2]。写入流程为 `ensureIndex` → bulk 写入，请求体按 UTF-8 字节发送 [2]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1609,
+          "completionTokens": 840
+        },
+        "latency_ms": 4117,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 2,
+        "covered_relevant": 2,
+        "citation_precision": 0.4,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "57:9",
+          "75:7",
+          "77:2"
+        ]
+      }
+    },
+    {
+      "id": "m03",
+      "category": "multi_doc",
+      "question": "一个文档上传后长时间停留在 PENDING 状态（消息发布失败或卡住），此时直接调用重索引接口会得到什么结果？要让它变成可重索引的状态，依赖什么机制？重索引成功后，发布重试次数 publish_attempts 会如何变化？",
+      "answerable": true,
+      "reference_answer": "不能直接重索引：重索引接口只允许 READY 或 FAILED 状态的文档进入，PENDING 会因状态不符被拒绝（返回 4090）。此时需依靠每 60s 运行的恢复调度重发入库消息，发布/超时重试达到 max_attempts（创建任务时固定为 3）后文档才会被置为 FAILED；此后调用 reindex 才会把状态改回 PENDING（同时清空 error_message、chunk_count、retry_count、indexed_at），并且新任务中的 publish_attempts 从 0 重新开始计数。",
+      "relevant_chunk_ids": [
+        "54:23",
+        "65:26"
+      ],
+      "relevant_corpus_refs": [
+        "03-api.md:23",
+        "14-learning-day2-ingest.md:26"
+      ],
+      "retrieval": {
+        "latency_ms": 246.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "57:11",
+            "documentId": 57,
+            "documentName": "06-day2-report.md",
+            "chunkIndex": 11,
+            "sectionPath": "Day 2 验收报告：异步入库、解析切块、Embedding 与 Elasticsearch 索引 > 5. 关键实现说明 > 5.1 消息与状态机",
+            "pageNo": null,
+            "score": 0.03149801587301587
+          },
+          {
+            "refNo": 2,
+            "chunkId": "55:19",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 19,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.5 `kb_ingest_task`",
+            "pageNo": null,
+            "score": 0.031099324975891997
+          },
+          {
+            "refNo": 3,
+            "chunkId": "55:32",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 32,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 状态枚举与运行取值（Day 2–Day 4 实际使用） > 4.2 `IngestTaskStatus`（`ingest/enums/IngestTaskStatus.java`）",
+            "pageNo": null,
+            "score": 0.0304147465437788
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:39",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 39,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.02967032967032967
+          },
+          {
+            "refNo": 5,
+            "chunkId": "64:13",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 13,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.5 文档上传：Day 1 最值得读的流程（Day 2 已接上异步发布）",
+            "pageNo": null,
+            "score": 0.02900988017658188
+          }
+        ],
+        "hit_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "first_relevant_rank": null,
+        "matched_chunk_ids": []
+      },
+      "answer": {
+        "error": "Chat m03 failed: {'code': 6003, 'message': '模型服务调用失败', 'data': None, 'traceId': 'cbe19a2110b64505a7ebe90bf506fe43'}"
+      }
+    },
+    {
+      "id": "m04",
+      "category": "multi_doc",
+      "question": "一个已登录的非所有者用户，分别尝试调用他人私有知识库的检索接口、在该私有知识库下创建会话，以及读取他人在某个 PUBLIC 知识库下创建的会话消息，这三种越权访问各返回什么错误码？",
+      "answerable": true,
+      "reference_answer": "前两种都返回 4030（知识库不可读，不是 4040）；第三种也返回 4030，因为会话按归属校验，即使知识库是 PUBLIC，读取他人会话仍返回 4030。",
+      "relevant_chunk_ids": [
+        "54:69",
+        "72:9"
+      ],
+      "relevant_corpus_refs": [
+        "03-api.md:69",
+        "21-backend-auth.md:9"
+      ],
+      "retrieval": {
+        "latency_ms": 264.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "53:31",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 31,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.2 权限模型",
+            "pageNo": null,
+            "score": 0.03177805800756621
+          },
+          {
+            "refNo": 2,
+            "chunkId": "72:9",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 9,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.7 各接口的授权检查点（Day 2–Day 4）",
+            "pageNo": null,
+            "score": 0.031099324975891997
+          },
+          {
+            "refNo": 3,
+            "chunkId": "72:10",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 10,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.7 各接口的授权检查点（Day 2–Day 4）",
+            "pageNo": null,
+            "score": 0.031054405392392875
+          },
+          {
+            "refNo": 4,
+            "chunkId": "54:70",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 70,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 7. 权限矩阵",
+            "pageNo": null,
+            "score": 0.030776515151515152
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:33",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 33,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.10 权限隐藏：4040 与 4030 的边界",
+            "pageNo": null,
+            "score": 0.030090497737556562
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "72:9"
+        ]
+      },
+      "answer": {
+        "session_id": 49,
+        "user_message_id": 96,
+        "assistant_message_id": 97,
+        "text": "三种越权访问的错误码如下：\n\n**1. 对他人私有知识库调用检索接口（`POST /retrieval`）→ `4030`（无权限访问该知识库）**\n检索走 `requireReadableForRetrieval(kbId, userId)`，该入口有意与“资源隐藏”相反：私有库非所有者明确返回 `4030 无权限访问该知识库`，只有知识库不存在才返回 `4040 知识库不存在` [1][3]。检索会话接口的这套“明确拒绝”是已知的权衡——代价是登录用户可借 4030/4040 的差异探测某个 `kbId` 是否存在 [3]。\n\n**2. 在该私有知识库下创建会话（`POST /knowledge-bases/{kbId}/chat-sessions`）→ `4030`**\n创建/列出会话同样使用 `requireReadableForRetrieval`，私有库非所有者返回 `4030` [1][2]。公开库的非所有者则可以通过可读校验，创建**自己的**会话 [2]。\n\n**3. 读取他人在 PUBLIC 知识库下创建的会话消息（`GET /chat-sessions/{sessionId}/messages`）→ `4030`（他人会话）**\n会话归属与知识库可见性是两层校验：先能读知识库，再要求会话属于当前用户 [3]。消息列表/提问/SSE 用 `requireOwned(sessionId, userId)`：会话不存在 `4040`，会话属于别人则 `4030`——**不管其知识库是 PUBLIC 还是 PRIVATE** [2][4]。因此即便公开库任何人都可读，也不能读/问别人的会话 [2][5]。\n\n汇总：三处均为 `4030`，但含义不同——前两者是“无权限访问该知识库”，第三是“他人会话”；`4040` 只对应资源本身不存在的情况 [4]。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1815,
+          "completionTokens": 592
+        },
+        "latency_ms": 2969,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 1,
+        "covered_relevant": 1,
+        "citation_precision": 0.2,
+        "citation_coverage": 0.5,
+        "incorrect_chunk_ids": [
+          "53:31",
+          "54:70",
+          "60:33",
+          "72:10"
+        ]
+      }
+    },
+    {
+      "id": "m05",
+      "category": "multi_doc",
+      "question": "kb_chunk 表对同一文档的切块设置了什么唯一约束？该约束与 Elasticsearch 索引 kb_chunks 中文档 _id 的命名方式是什么对应关系？如果要把该索引中 content 字段的中文分析器改为 IK，需要执行哪些操作？",
+      "answerable": true,
+      "reference_answer": "kb_chunk 表设有唯一约束 uk_chunk_doc_index (document_id, chunk_index)，保证同一文档的同一顺序号最多一条；kb_chunks 索引中文档 _id 采用 documentId:chunkIndex 格式（如 22:0），与该约束一一对应。索引创建后分析器不能直接修改，改为 IK 需删除并重建索引，再重新写入全部切块；应用启动时应自动创建新索引。数据库侧重新索引时，则需先删除该文档全部旧 chunk 行，再在同一事务中写入新行。",
+      "relevant_chunk_ids": [
+        "55:15",
+        "77:3"
+      ],
+      "relevant_corpus_refs": [
+        "04-data-model.md:15",
+        "26-tech-analyzers-indexing-chunking.md:3"
+      ],
+      "retrieval": {
+        "latency_ms": 221.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "77:3",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 3,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > ES 索引与字段映射",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "53:25",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 25,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 5. 数据模型与存储 > 5.2 Elasticsearch 索引 `kb_chunks`",
+            "pageNo": null,
+            "score": 0.031024531024531024
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:40",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 40,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.03036576949620428
+          },
+          {
+            "refNo": 4,
+            "chunkId": "71:4",
+            "documentId": 71,
+            "documentName": "20-backend-database.md",
+            "chunkIndex": 4,
+            "sectionPath": "Backend: database, SQL, indexes > 4. 数据库、SQL 与索引 > 4.2 索引",
+            "pageNo": null,
+            "score": 0.02946912242686891
+          },
+          {
+            "refNo": 5,
+            "chunkId": "65:37",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 37,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.8 ES 索引与写入",
+            "pageNo": null,
+            "score": 0.02946236559139785
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "77:3"
+        ]
+      },
+      "answer": {
+        "error": "Chat m05 failed: {'code': 6003, 'message': '模型服务调用失败', 'data': None, 'traceId': 'd2192ab89040461eb0a52454fdef0592'}"
+      }
+    },
+    {
+      "id": "m06",
+      "category": "multi_doc",
+      "question": "混合检索中，系统如何用 RRF 合并 BM25 和向量两路召回结果，最终返回的命中列表里 refNo 又是按什么顺序编号的？",
+      "answerable": true,
+      "reference_answer": "RRF 按各路排名融合多路召回结果，公式为 score(d)=Σ1/(k+rank_i(d))，k 常用 60，rank 从 1 开始，不直接使用原始分数以避免 BM25 与向量分数归一化问题；融合后按总分降序取前若干条，再经可选 Rerank 和 topK 截断组装命中，命中列表中的 refNo 从 1 起按最终顺序编号。",
+      "relevant_chunk_ids": [
+        "58:14",
+        "76:2"
+      ],
+      "relevant_corpus_refs": [
+        "07-day3-report.md:14",
+        "25-tech-bm25-vector-rrf.md:2"
+      ],
+      "retrieval": {
+        "latency_ms": 241.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "76:3",
+            "documentId": 76,
+            "documentName": "25-tech-bm25-vector-rrf.md",
+            "chunkIndex": 3,
+            "sectionPath": "Technical notes: BM25, kNN, RRF, hybrid retrieval > 混合检索",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "53:46",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 46,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.7 检索与 Rerank",
+            "pageNo": null,
+            "score": 0.031746031746031744
+          },
+          {
+            "refNo": 3,
+            "chunkId": "79:5",
+            "documentId": 79,
+            "documentName": "28-tech-citations-sessions-eval.md",
+            "chunkIndex": 5,
+            "sectionPath": "Technical notes: citations, auth, sessions, eval, rerank > Rerank 重排",
+            "pageNo": null,
+            "score": 0.03128054740957967
+          },
+          {
+            "refNo": 4,
+            "chunkId": "58:16",
+            "documentId": 58,
+            "documentName": "07-day3-report.md",
+            "chunkIndex": 16,
+            "sectionPath": "Day 3 验收报告：检索 API、BM25 + kNN、RRF 融合、Rerank 与检索权限 > 5. 关键实现说明 > 5.2 召回与 RRF",
+            "pageNo": null,
+            "score": 0.030776515151515152
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:23",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 23,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.5 混合检索：BM25 + kNN + RRF 与“证据”不是一回事",
+            "pageNo": null,
+            "score": 0.03055037313432836
+          }
+        ],
+        "hit_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "first_relevant_rank": null,
+        "matched_chunk_ids": []
+      },
+      "answer": {
+        "session_id": 51,
+        "user_message_id": 99,
+        "assistant_message_id": 100,
+        "text": "混合检索中，RRF 的合并方式是：先让 BM25 与向量检索两路分别召回并各自取前 20 条，再用 RRF 融合排序，最后取 topK[1][3]。具体实现上，每路内部先按 `_id` 去重，同一 `_id` 只占一个名次；跨路以同一 `_id` 合并分数，RRF 在应用层按 `1/(k+rank)` 计算、`k=60`，再按融合分降序取 `candidateSize = max(topK, 20)` 条，最后截到 topK[2][4][5]。同分时依赖稳定排序保持合并插入顺序，即向量命中在前、仅 BM25 命中在后，没有额外的 `chunkId` 排序键[2][4]。另外，公开检索 API 返回的是 RRF 排序后的前 topK 条，不按 min-vector-score 过滤[5]。\n\n至于最终命中列表里的 `refNo` 按什么顺序编号，**知识库中没有足够依据**。",
+        "citations": 5,
+        "usage": {
+          "promptTokens": 1378,
+          "completionTokens": 533
+        },
+        "latency_ms": 2934,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "correct_citations": 0,
+        "covered_relevant": 0,
+        "citation_precision": 0.0,
+        "citation_coverage": 0.0,
+        "incorrect_chunk_ids": [
+          "53:46",
+          "58:16",
+          "60:23",
+          "76:3",
+          "79:5"
+        ]
+      }
+    },
+    {
+      "id": "m07",
+      "category": "multi_doc",
+      "question": "在流式问答接口中，当检索结果没有足够依据时，系统会怎样处理助手消息和 latencyMs？另外，如果请求体校验或会话归属检查失败，这个错误是在建立 SSE 流之前还是之后返回，以什么格式返回？",
+      "answerable": true,
+      "reference_answer": "无足够依据时不调用 LLM，流式发送固定拒答“知识库中没有足够依据”，仍然保存助手消息（citations=[]、usage=0/0、model=null）并 touch 会话；latencyMs 从进入 askStream 起计（覆盖检索、LLM 调用（如有）、落库与 touch），随 done 事件返回。请求体校验（@Valid）与会话归属检查（requireAskable）在创建 SseEmitter/提交异步任务之前执行，失败时抛 BizException/校验异常，由 GlobalExceptionHandler 返回 HTTP 200 + JSON（Content-Type: application/json），即使请求头带 Accept: text/event-stream 也不会变成 406。",
+      "relevant_chunk_ids": [
+        "59:22",
+        "67:20"
+      ],
+      "relevant_corpus_refs": [
+        "08-day4-report.md:22",
+        "16-learning-day4-chat.md:20"
+      ],
+      "retrieval": {
+        "latency_ms": 318.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "52:9",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 9,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 2. 已实现能力 > Day 4：多轮对话与 SSE 流式",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "69:4",
+            "documentId": 69,
+            "documentName": "18-backend-http-rest.md",
+            "chunkIndex": 4,
+            "sectionPath": "Backend: HTTP, REST, Result > 2. HTTP、REST 与统一响应 > 2.2 为什么本项目\"HTTP 状态码总是 200，业务码在 body 里\"？",
+            "pageNo": null,
+            "score": 0.031754032258064516
+          },
+          {
+            "refNo": 3,
+            "chunkId": "54:58",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 58,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 会话与消息接口（含 SSE） > 6.5 SSE 流式提问",
+            "pageNo": null,
+            "score": 0.03125763125763126
+          },
+          {
+            "refNo": 4,
+            "chunkId": "59:24",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 24,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 5. 关键实现说明 > 5.3 SSE 协议与线程模型",
+            "pageNo": null,
+            "score": 0.030158730158730156
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:8",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 8,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 2. 已实现能力 > Day 4：多轮对话与 SSE 流式",
+            "pageNo": null,
+            "score": 0.029857397504456328
+          }
+        ],
+        "hit_at_5": 0.0,
+        "recall_at_5": 0.0,
+        "mrr": 0.0,
+        "first_relevant_rank": null,
+        "matched_chunk_ids": []
+      },
+      "answer": {
+        "session_id": 52,
+        "user_message_id": 101,
+        "assistant_message_id": 102,
+        "text": "1. **检索无足够依据时**：系统固定拒答“知识库中没有足够依据”，不调用 LLM，`usage` 为 `0/0`、`model=null`，但**助手消息照常落库**；SSE 中 `citations` 为空数组。[1][4]  \n   关于 **`latencyMs` 的具体处理/取值**，资料只说明 `done` 事件包含 `latencyMs`，未明确说明拒答场景下如何计算或取值，因此**知识库中没有足够依据**说明其具体处理方式。[3][4]\n\n2. **请求体校验或会话归属检查失败**：发生在**建立 SSE 流之前**，不会建立 SSE；即使请求带 `Accept: text/event-stream`，仍返回普通 JSON `Result`，`Content-Type: application/json`。例如参数校验失败为 `4001`，会话不存在为 `4040`，他人会话为 `4030`，未登录为 `4010`。[3][4][5]",
+        "citations": 4,
+        "usage": {
+          "promptTokens": 1728,
+          "completionTokens": 977
+        },
+        "latency_ms": 4603,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "correct_citations": 0,
+        "covered_relevant": 0,
+        "citation_precision": 0.0,
+        "citation_coverage": 0.0,
+        "incorrect_chunk_ids": [
+          "52:8",
+          "52:9",
+          "54:58",
+          "59:24"
+        ]
+      }
+    },
+    {
+      "id": "m08",
+      "category": "multi_doc",
+      "question": "知识库检索的 ES 索引中 content 字段使用 IK 时，索引和检索分别采用什么分词方式？把文本分析器从 cjk 基线换成 IK 后，混合检索（HYBRID）的 Hit@5、Recall@5、MRR 和延迟有什么变化，能否据此认定 IK 更快？",
+      "answerable": true,
+      "reference_answer": "content 字段用 IK：索引时 ik_max_word，检索时 ik_smart。换成 IK 后，HYBRID 的 Hit@5、Recall@5 均为 1.000000，MRR 均为 0.983333，与 cjk 基线相比不变；平均延迟由 248.00 ms 变为 232.10 ms，P95 由 481 ms 变为 449 ms，但这是单次测量，不能当作性能结论，因此不能据此认定 IK 更快。",
+      "relevant_chunk_ids": [
+        "60:40",
+        "61:6"
+      ],
+      "relevant_corpus_refs": [
+        "09-resume-project.md:40",
+        "10-analyzer-evaluation-report.md:6"
+      ],
+      "retrieval": {
+        "latency_ms": 376.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "61:1",
+            "documentId": 61,
+            "documentName": "10-analyzer-evaluation-report.md",
+            "chunkIndex": 1,
+            "sectionPath": "分词器 A/B 评测报告（cjk vs IK Analyzer） > 1. 结论",
+            "pageNo": null,
+            "score": 0.03225806451612903
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:47",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 47,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.032018442622950824
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:40",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 40,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.03125763125763126
+          },
+          {
+            "refNo": 4,
+            "chunkId": "61:6",
+            "documentId": 61,
+            "documentName": "10-analyzer-evaluation-report.md",
+            "chunkIndex": 6,
+            "sectionPath": "分词器 A/B 评测报告（cjk vs IK Analyzer） > 4. 结果 > 4.1 总览",
+            "pageNo": null,
+            "score": 0.03057889822595705
+          },
+          {
+            "refNo": 5,
+            "chunkId": "53:67",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 67,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 7. 关键设计取舍",
+            "pageNo": null,
+            "score": 0.029726775956284153
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.333333,
+        "first_relevant_rank": 3,
+        "matched_chunk_ids": [
+          "60:40",
+          "61:6"
+        ]
+      },
+      "answer": {
+        "session_id": 53,
+        "user_message_id": 103,
+        "assistant_message_id": 104,
+        "text": "- **ES 中 `content` 字段使用 IK 时的分词方式**：索引阶段采用 `ik_max_word`，检索阶段采用 `ik_smart`[3][5]。\n- **从 `cjk` 换成 IK 后，HYBRID 指标的变化**：\n  - `Hit@5`：`1.000000 → 1.000000`，不变[4]；\n  - `Recall@5`：`1.000000 → 1.000000`，不变[4]；\n  - `MRR`：`0.983333 → 0.983333`，不变[4]；\n  - 延迟：平均 `248.00 ms → 232.10 ms`，P95 `481 ms → 449 ms`，但资料明确说明这是**单次测量，不能当作性能结论**[4]。\n- **能否据此认定 IK 更快**：不能。延迟变化只是单次测量噪声，不能据此认定 IK 更快[4]；而且该评测仅基于小型合成集，HYBRID 已饱和，不能声称 IK 提升了整个 RRF 混合检索效果，只能说明它修复了一个纯 BM25 的漏召回[1]。",
+        "citations": 4,
+        "usage": {
+          "promptTokens": 1947,
+          "completionTokens": 557
+        },
+        "latency_ms": 2930,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 2,
+        "covered_relevant": 2,
+        "citation_precision": 0.5,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "53:67",
+          "61:1"
+        ]
+      }
+    },
+    {
+      "id": "m09",
+      "category": "multi_doc",
+      "question": "一个携带 `Authorization: Bearer …` 的请求进入后端后，traceId 在哪一环确定、怎样随响应返回，JWT 认证在过滤链中的先后位置如何，认证失败时客户端会收到什么结果？",
+      "answerable": true,
+      "reference_answer": "`TraceIdFilter` 以最高优先级在请求最前面生成或采纳 traceId，写入 SLF4J 的 MDC（`traceId`），并通过响应头 `X-Trace-Id` 返回，请求结束后清理；日志 pattern 含 `%X{traceId}` 即可把同一请求的多行日志串起来。随后进入 `SecurityFilterChain`，`JwtAuthenticationFilter` 在 `UsernamePasswordAuthenticationFilter` 之前执行：取 `Authorization` 并大小写不敏感匹配 `Bearer `，用 `JwtService.extractUsername(token)` 取 `sub`，再经 `userDetailsService.loadUserByUsername` 查库，用户启用则构造 `UsernamePasswordAuthenticationToken` 放入 `SecurityContextHolder`。认证失败由 `AuthenticationEntryPoint` 处理，返回 HTTP 200 + 4010。",
+      "relevant_chunk_ids": [
+        "64:5",
+        "73:7"
+      ],
+      "relevant_corpus_refs": [
+        "13-learning-day1-flows.md:5",
+        "22-backend-validation.md:7"
+      ],
+      "retrieval": {
+        "latency_ms": 363.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "64:5",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 5,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.3 请求如何被认证：Spring Security 过滤链",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "72:1",
+            "documentId": 72,
+            "documentName": "21-backend-auth.md",
+            "chunkIndex": 1,
+            "sectionPath": "Backend: authentication and security > 5. 认证、授权与安全 > 5.2 Spring Security 核心组件",
+            "pageNo": null,
+            "score": 0.031754032258064516
+          },
+          {
+            "refNo": 3,
+            "chunkId": "59:33",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 33,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 5. 关键实现说明 > 5.6 错误处理、安全与可观测性",
+            "pageNo": null,
+            "score": 0.031024531024531024
+          },
+          {
+            "refNo": 4,
+            "chunkId": "73:8",
+            "documentId": 73,
+            "documentName": "22-backend-validation.md",
+            "chunkIndex": 8,
+            "sectionPath": "Backend: validation, exceptions, traceId > 6. 参数校验、异常与 traceId > 6.4 traceId 与 MDC",
+            "pageNo": null,
+            "score": 0.02946912242686891
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:19",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 19,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.1 认证边界：token 合法 ≠ 永远有效",
+            "pageNo": null,
+            "score": 0.027984344422700584
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "64:5"
+        ]
+      },
+      "answer": {
+        "error": "Chat m09 failed: {'code': 6003, 'message': '模型服务调用失败', 'data': None, 'traceId': 'c84818c2918f4174ae6337c60ae1aba5'}"
+      }
+    },
+    {
+      "id": "m10",
+      "category": "multi_doc",
+      "question": "本项目文档上传接口返回 HTTP 200 且状态为 PENDING 时，能否认为文档已经解析并建立索引成功？如果后续文件解析或索引失败，返回内容和文档数据上分别如何体现，应使用哪个业务错误码？",
+      "answerable": true,
+      "reference_answer": "不能。返回 HTTP 200 + PENDING 只表示受理成功，不表示解析/索引成功；后续失败不会改变已返回的 HTTP 响应，而体现在文档 status=FAILED 和 errorMessage 上。项目统一采用 HTTP 200 + body 非 0 业务码，文档处理失败对应 6002 DOCUMENT_PROCESS_FAILED（文件读写、解析、切块、索引等失败）。",
+      "relevant_chunk_ids": [
+        "69:3",
+        "73:2"
+      ],
+      "relevant_corpus_refs": [
+        "18-backend-http-rest.md:3",
+        "22-backend-validation.md:2"
+      ],
+      "retrieval": {
+        "latency_ms": 328.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "69:4",
+            "documentId": 69,
+            "documentName": "18-backend-http-rest.md",
+            "chunkIndex": 4,
+            "sectionPath": "Backend: HTTP, REST, Result > 2. HTTP、REST 与统一响应 > 2.2 为什么本项目\"HTTP 状态码总是 200，业务码在 body 里\"？",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 2,
+            "chunkId": "69:3",
+            "documentId": 69,
+            "documentName": "18-backend-http-rest.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: HTTP, REST, Result > 2. HTTP、REST 与统一响应 > 2.2 为什么本项目\"HTTP 状态码总是 200，业务码在 body 里\"？",
+            "pageNo": null,
+            "score": 0.03252247488101534
+          },
+          {
+            "refNo": 3,
+            "chunkId": "73:2",
+            "documentId": 73,
+            "documentName": "22-backend-validation.md",
+            "chunkIndex": 2,
+            "sectionPath": "Backend: validation, exceptions, traceId > 6. 参数校验、异常与 traceId > 6.2 错误码设计",
+            "pageNo": null,
+            "score": 0.03125763125763126
+          },
+          {
+            "refNo": 4,
+            "chunkId": "73:3",
+            "documentId": 73,
+            "documentName": "22-backend-validation.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: validation, exceptions, traceId > 6. 参数校验、异常与 traceId > 6.2 错误码设计",
+            "pageNo": null,
+            "score": 0.030090497737556562
+          },
+          {
+            "refNo": 5,
+            "chunkId": "54:3",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 3,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 1. 通用约定 > 1.2 统一响应体 `Result<T>`",
+            "pageNo": null,
+            "score": 0.029910714285714284
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 1.0,
+        "mrr": 0.5,
+        "first_relevant_rank": 2,
+        "matched_chunk_ids": [
+          "69:3",
+          "73:2"
+        ]
+      },
+      "answer": {
+        "session_id": 55,
+        "user_message_id": 106,
+        "assistant_message_id": 107,
+        "text": "不能。上传接口返回 HTTP 200 且状态为 `PENDING` 只表示“受理成功”，不表示解析/索引成功；不能把上传接口的 200 当作入库完成，调用方应轮询 `GET /documents/{id}`（或查看 chunks）[1][2]。\n\n如果后续文件解析或索引失败：\n\n- **已返回的 HTTP 响应不会被改变**：上传接口先前返回的 200 + `PENDING` 不会因后续失败而改写；后续失败体现在文档状态与错误信息上[1][2]。\n- **文档数据上**：体现为 `kb_document.status=FAILED` 与 `errorMessage`，例如 `文档入库失败: 未能从文档中提取文本`，`errorMessage` 截断 1000 字符[4]。\n- **业务错误码**：文档处理失败对应的错误码定义是 `6002 DOCUMENT_PROCESS_FAILED`，涵盖文件读写、解析、切块、索引等失败[3]。但要注意：该异步入库失败场景下，同步上传接口并不会返回 6002，而是把失败写入 `status=FAILED` 与 `errorMessage`；6002 只在部分同步路径（如本地文件存储 IOException）出现，具体以异常处理器为准[4]。\n\n因此，这个场景下应通过轮询文档状态和 `errorMessage` 判断失败，而不是期待上传接口返回 `6002`；`6002` 是该类文档处理失败的业务错误码定义，但不代表异步上传响应会返回它[3][4]。",
+        "citations": 4,
+        "usage": {
+          "promptTokens": 1750,
+          "completionTokens": 751
+        },
+        "latency_ms": 3573,
+        "model": "deepseek-flash",
+        "refusal_detected": false,
+        "correct_citations": 2,
+        "covered_relevant": 2,
+        "citation_precision": 0.5,
+        "citation_coverage": 1.0,
+        "incorrect_chunk_ids": [
+          "69:4",
+          "73:3"
+        ]
+      }
+    },
+    {
+      "id": "m11",
+      "category": "multi_doc",
+      "question": "上传或重索引采用“事务后发送＋恢复扫描”保证数据库与消息一致性时，如果事务提交后消息发送失败，或者提交后进程立即崩溃导致 afterCommit 未执行，系统分别如何兜底？发送消息时又如何确认投递结果？该方案为什么不属于 Outbox 或本地消息表？",
+      "answerable": true,
+      "reference_answer": "上传/重索引事务内只写数据库并注册 afterCommit，提交后由 IngestTaskDispatcher.publishAfterCommit 调用 IngestMessagePublisher 发送。若提交后发送失败，不能回滚上传，任务/文档保持 PENDING，由 60 秒恢复调度按 publish_attempts 补发；若提交后进程立刻崩溃、afterCommit 未执行，也由恢复调度兜底。发送时通过 CorrelationData 等待 publisher confirm 最长 5 秒，并检查 mandatory 退回。该方案是“事务后发送＋恢复补偿”，不是 Outbox/本地消息表，也不是分布式事务。",
+      "relevant_chunk_ids": [
+        "70:15",
+        "75:0"
+      ],
+      "relevant_corpus_refs": [
+        "19-backend-spring-mvc.md:15",
+        "24-backend-concepts.md:0"
+      ],
+      "retrieval": {
+        "latency_ms": 251.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "70:15",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 15,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.5 Spring 事务（Day 2 后事务边界更多）",
+            "pageNo": null,
+            "score": 0.03200204813108039
+          },
+          {
+            "refNo": 2,
+            "chunkId": "65:44",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 44,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.10 面试问答（Day 2 高频）",
+            "pageNo": null,
+            "score": 0.031544957774465976
+          },
+          {
+            "refNo": 3,
+            "chunkId": "65:12",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.3 RabbitMQ 拓扑、确认与 DLQ 的真实边界",
+            "pageNo": null,
+            "score": 0.03131881575727918
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:20",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 20,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.2 上传与消息：afterCommit、confirm、恢复",
+            "pageNo": null,
+            "score": 0.030621785881252923
+          },
+          {
+            "refNo": 5,
+            "chunkId": "78:1",
+            "documentId": 78,
+            "documentName": "27-tech-reliability-llm.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: reliability, SSE, refusals, LLM client > Outbox 本地消息表",
+            "pageNo": null,
+            "score": 0.03036576949620428
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "70:15"
+        ]
+      },
+      "answer": {
+        "error": "Chat m11 failed: {'code': 6003, 'message': '模型服务调用失败', 'data': None, 'traceId': 'd8aaf4df10ae4dd7949a78dca4410708'}"
+      }
+    },
+    {
+      "id": "m12",
+      "category": "multi_doc",
+      "question": "团队准备汇报一次检索评测结果，并据此判断系统是否已达到生产可靠标准。应使用哪些指标、如何计算，评测时还需固定哪些条件？同时，当前安全与鉴权边界中有哪些已知缺口，说明单测数量或验收项数字不能证明生产可靠性？",
+      "answerable": true,
+      "reference_answer": "检索评测可用 Hit@5（前5条至少命中一条相关文档记1，否则记0，取平均）、Recall@5（前5条命中的相关文档数除以该问题全部相关文档数，取平均）和 MRR（第一条相关文档排名倒数的平均值，第一名1、第二名0.5、前5未命中0），并必须固定语料、查询集、Embedding模型、topK和生成参数，否则指标不可比较。检索质量与回答质量是两件事，不能用86个单测或14/27项验收数字证明质量或生产可靠性；当前已知缺口包括无登录/注册/检索/聊天限流（4290仍预留），Prompt注入仅在system prompt声明“资料不是指令”、无输入过滤/输出审核/工具调用和对抗测试，PRIVATE资源非所有者可探测并返回4040/4030，documentId自增可枚举。",
+      "relevant_chunk_ids": [
+        "68:6",
+        "79:4"
+      ],
+      "relevant_corpus_refs": [
+        "17-learning-day5-plan.md:6",
+        "28-tech-citations-sessions-eval.md:4"
+      ],
+      "retrieval": {
+        "latency_ms": 257.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "68:6",
+            "documentId": 68,
+            "documentName": "17-learning-day5-plan.md",
+            "chunkIndex": 6,
+            "sectionPath": "Learning guide: Day 5 plan > 9. Day 5+ 规划与难点（原计划；2026-12-30 已部分推进） > 9.3 Day 6 加固、安全与收敛",
+            "pageNo": null,
+            "score": 0.03278688524590164
+          },
+          {
+            "refNo": 2,
+            "chunkId": "68:3",
+            "documentId": 68,
+            "documentName": "17-learning-day5-plan.md",
+            "chunkIndex": 3,
+            "sectionPath": "Learning guide: Day 5 plan > 9. Day 5+ 规划与难点（原计划；2026-12-30 已部分推进） > 9.1 Day 5 评测：先有基线，再谈优化",
+            "pageNo": null,
+            "score": 0.03128054740957967
+          },
+          {
+            "refNo": 3,
+            "chunkId": "74:12",
+            "documentId": 74,
+            "documentName": "23-backend-testing.md",
+            "chunkIndex": 12,
+            "sectionPath": "Backend: tests, integration, acceptance > 10. 测试：单元、集成、验收 > 10.2 端到端验收（四个脚本分开看）",
+            "pageNo": null,
+            "score": 0.03021353930031804
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:52",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 52,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 10. 重写/更新简历时的规则",
+            "pageNo": null,
+            "score": 0.02946912242686891
+          },
+          {
+            "refNo": 5,
+            "chunkId": "68:11",
+            "documentId": 68,
+            "documentName": "17-learning-day5-plan.md",
+            "chunkIndex": 11,
+            "sectionPath": "Learning guide: Day 5 plan > 9. Day 5+ 规划与难点（原计划；2026-12-30 已部分推进） > 9.5 面试口径：哪些能说、哪些不能说",
+            "pageNo": null,
+            "score": 0.029418126757516764
+          }
+        ],
+        "hit_at_5": 1.0,
+        "recall_at_5": 0.5,
+        "mrr": 1.0,
+        "first_relevant_rank": 1,
+        "matched_chunk_ids": [
+          "68:6"
+        ]
+      },
+      "answer": {
+        "error": "Chat m12 failed: {'code': 6003, 'message': '模型服务调用失败', 'data': None, 'traceId': 'e1f232ba5ee3445e930280bc6cd97c98'}"
+      }
+    },
+    {
+      "id": "u01",
+      "category": "unanswerable",
+      "question": "这个项目的 Kubernetes 集群生产环境有几个工作节点？",
+      "answerable": false,
+      "reference_answer": "系统资料没有给出 Kubernetes 集群的节点数量。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 230.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "53:1",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 1,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 1. 文档目的与范围",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 2,
+            "chunkId": "56:3",
+            "documentId": 56,
+            "documentName": "05-day1-report.md",
+            "chunkIndex": 3,
+            "sectionPath": "Day 1 验收报告：工程骨架、认证、知识库与文档上传 > 2. 环境",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "52:44",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 44,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 10. 文档导航",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 4,
+            "chunkId": "77:1",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > IK 分析器",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "58:3",
+            "documentId": 58,
+            "documentName": "07-day3-report.md",
+            "chunkIndex": 3,
+            "sectionPath": "Day 3 验收报告：检索 API、BM25 + kNN、RRF 融合、Rerank 与检索权限 > 2. 环境与版本",
+            "pageNo": null,
+            "score": 0.015873015873015872
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 58,
+        "user_message_id": 110,
+        "assistant_message_id": 111,
+        "text": "知识库中没有足够依据。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1383,
+          "completionTokens": 26
+        },
+        "latency_ms": 967,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u02",
+      "category": "unanswerable",
+      "question": "系统进行 GPU 推理时使用哪款显卡，显存占用是多少？",
+      "answerable": false,
+      "reference_answer": "资料没有说明 GPU 推理时使用的显卡型号和显存占用。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 244.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "56:2",
+            "documentId": 56,
+            "documentName": "05-day1-report.md",
+            "chunkIndex": 2,
+            "sectionPath": "Day 1 验收报告：工程骨架、认证、知识库与文档上传 > 2. 环境",
+            "pageNo": null,
+            "score": 0.030309988518943745
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:36",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 36,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.12 真实模型接入与分词器 A/B（2026-12-30）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "79:5",
+            "documentId": 79,
+            "documentName": "28-tech-citations-sessions-eval.md",
+            "chunkIndex": 5,
+            "sectionPath": "Technical notes: citations, auth, sessions, eval, rerank > Rerank 重排",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 4,
+            "chunkId": "61:2",
+            "documentId": 61,
+            "documentName": "10-analyzer-evaluation-report.md",
+            "chunkIndex": 2,
+            "sectionPath": "分词器 A/B 评测报告（cjk vs IK Analyzer） > 2. 测试环境与固定条件",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:19",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 19,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 5. 快速开始 > 5.2 启动依赖与初始化",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 59,
+        "user_message_id": 112,
+        "assistant_message_id": 113,
+        "text": "知识库中没有足够依据。检索资料只涉及 CPU 侧的 Spring Boot、MySQL、Redis、RabbitMQ、Elasticsearch（含 IK 插件）、SiliconFlow BGE-M3 嵌入与 DeepSeek Flash 模型调用等信息，未提及 GPU 推理所使用的显卡型号或显存占用。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1703,
+          "completionTokens": 79
+        },
+        "latency_ms": 1559,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u03",
+      "category": "unanswerable",
+      "question": "项目接入了哪家短信验证码服务商，短信模板 ID 是什么？",
+      "answerable": false,
+      "reference_answer": "资料没有提供短信服务商和短信模板 ID。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 267.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "59:6",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 6,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 2. 环境与版本",
+            "pageNo": null,
+            "score": 0.029551337359792925
+          },
+          {
+            "refNo": 2,
+            "chunkId": "54:0",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 0,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "52:54",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 54,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 12. 版本与提交",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 4,
+            "chunkId": "59:5",
+            "documentId": 59,
+            "documentName": "08-day4-report.md",
+            "chunkIndex": 5,
+            "sectionPath": "Day 4 验收报告：对话会话、检索增强问答与 SSE 流式输出 > 2. 环境与版本",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "53:85",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 85,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 11. 相关文档",
+            "pageNo": null,
+            "score": 0.015873015873015872
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 60,
+        "user_message_id": 114,
+        "assistant_message_id": 115,
+        "text": "知识库中没有足够依据。提供的资料仅涉及认证接口、RAG 知识库后端、检索增强问答等版本与验收信息，未提及任何短信验证码服务商或短信模板 ID。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1526,
+          "completionTokens": 59
+        },
+        "latency_ms": 956,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u04",
+      "category": "unanswerable",
+      "question": "iOS 客户端是用 SwiftUI 还是 React Native 开发的？",
+      "answerable": false,
+      "reference_answer": "资料没有说明存在 iOS 客户端或其开发框架。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 263.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "70:3",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.2 自动配置与 Starter",
+            "pageNo": null,
+            "score": 0.03131881575727918
+          },
+          {
+            "refNo": 2,
+            "chunkId": "60:18",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 18,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 6. 当前不能写 / 需要等实现后再写的部分",
+            "pageNo": null,
+            "score": 0.026153846153846153
+          },
+          {
+            "refNo": 3,
+            "chunkId": "53:21",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 21,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 模块地图",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:12",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 12,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 5. 30 秒 / 90 秒自述（当前版本） > 5.1 30 秒",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "65:35",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 35,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.7 解析、切块与 Embedding",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 61,
+        "user_message_id": 116,
+        "assistant_message_id": 117,
+        "text": "知识库中没有足够依据。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1506,
+          "completionTokens": 21
+        },
+        "latency_ms": 956,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u05",
+      "category": "unanswerable",
+      "question": "项目的正式域名和 ICP 备案号是什么？",
+      "answerable": false,
+      "reference_answer": "资料没有提供正式域名或 ICP 备案号。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 201.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "69:3",
+            "documentId": 69,
+            "documentName": "18-backend-http-rest.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: HTTP, REST, Result > 2. HTTP、REST 与统一响应 > 2.2 为什么本项目\"HTTP 状态码总是 200，业务码在 body 里\"？",
+            "pageNo": null,
+            "score": 0.02690501986276634
+          },
+          {
+            "refNo": 2,
+            "chunkId": "53:85",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 85,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 11. 相关文档",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "56:3",
+            "documentId": 56,
+            "documentName": "05-day1-report.md",
+            "chunkIndex": 3,
+            "sectionPath": "Day 1 验收报告：工程骨架、认证、知识库与文档上传 > 2. 环境",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 4,
+            "chunkId": "52:54",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 54,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 12. 版本与提交",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "77:3",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 3,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > ES 索引与字段映射",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 62,
+        "user_message_id": 118,
+        "assistant_message_id": 119,
+        "text": "知识库中没有足够依据。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1226,
+          "completionTokens": 38
+        },
+        "latency_ms": 1048,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u06",
+      "category": "unanswerable",
+      "question": "系统接入了哪家 APM 厂商，采样率是多少？",
+      "answerable": false,
+      "reference_answer": "资料没有说明 APM 厂商或采样率。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 194.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "61:6",
+            "documentId": 61,
+            "documentName": "10-analyzer-evaluation-report.md",
+            "chunkIndex": 6,
+            "sectionPath": "分词器 A/B 评测报告（cjk vs IK Analyzer） > 4. 结果 > 4.1 总览",
+            "pageNo": null,
+            "score": 0.027205882352941177
+          },
+          {
+            "refNo": 2,
+            "chunkId": "67:16",
+            "documentId": 67,
+            "documentName": "16-learning-day4-chat.md",
+            "chunkIndex": 16,
+            "sectionPath": "Learning guide: Day 4 chat > 8. Day 4 对话（已实现） > 8.4 Prompt 与历史",
+            "pageNo": null,
+            "score": 0.025807525807525808
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:48",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 48,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 4,
+            "chunkId": "62:3",
+            "documentId": 62,
+            "documentName": "11-learning-rag-map.md",
+            "chunkIndex": 3,
+            "sectionPath": "Learning guide: RAG map > 2. RAG 最小知识地图（先建立框架，后面逐日填充）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 5,
+            "chunkId": "60:36",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 36,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 7. 可讲的技术取舍与“坑”（面试素材） > 7.12 真实模型接入与分词器 A/B（2026-12-30）",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 63,
+        "user_message_id": 120,
+        "assistant_message_id": 121,
+        "text": "知识库中没有足够依据。检索资料未提及任何 APM 厂商或采样率配置。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1546,
+          "completionTokens": 37
+        },
+        "latency_ms": 1152,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u07",
+      "category": "unanswerable",
+      "question": "双十一活动期间系统的峰值 QPS 和日活用户数分别是多少？",
+      "answerable": false,
+      "reference_answer": "资料没有双十一期间的生产流量和日活数据。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 280.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "65:51",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 51,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.11 Day 2 验收与边界（别夸大）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 2,
+            "chunkId": "78:1",
+            "documentId": 78,
+            "documentName": "27-tech-reliability-llm.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: reliability, SSE, refusals, LLM client > Outbox 本地消息表",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "53:77",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 77,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 8. 测试与验证矩阵 > 8.2 验收脚本（端到端，真实依赖）",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:13",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 13,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 5. 30 秒 / 90 秒自述（当前版本） > 5.2 90 秒",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "54:52",
+            "documentId": 54,
+            "documentName": "03-api.md",
+            "chunkIndex": 52,
+            "sectionPath": "RAG 知识库后端 API 文档（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 会话与消息接口（含 SSE） > 6.4 提问（非流式）`POST /api/v1/chat-sessions/{sessionId}/messages?stream=false`",
+            "pageNo": null,
+            "score": 0.015873015873015872
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 64,
+        "user_message_id": 122,
+        "assistant_message_id": 123,
+        "text": "知识库中没有足够依据。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1564,
+          "completionTokens": 48
+        },
+        "latency_ms": 1020,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u08",
+      "category": "unanswerable",
+      "question": "项目的 Kubernetes Ingress 使用的是 Nginx Ingress Controller 还是 Traefik？",
+      "answerable": false,
+      "reference_answer": "资料没有说明 Kubernetes Ingress 控制器。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 288.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "55:47",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 47,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 与 Elasticsearch 的关系（Day 2 索引写入 + Day 3 检索） > 6.1 索引、写入与删除",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 2,
+            "chunkId": "77:3",
+            "documentId": 77,
+            "documentName": "26-tech-analyzers-indexing-chunking.md",
+            "chunkIndex": 3,
+            "sectionPath": "Technical notes: analyzers, chunking, ES indexing > ES 索引与字段映射",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "63:8",
+            "documentId": 63,
+            "documentName": "12-learning-day1-environment.md",
+            "chunkIndex": 8,
+            "sectionPath": "Learning guide: Day 1 environment > 3. Day 1 环境与启动 > 3.3 启动顺序",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 4,
+            "chunkId": "56:3",
+            "documentId": 56,
+            "documentName": "05-day1-report.md",
+            "chunkIndex": 3,
+            "sectionPath": "Day 1 验收报告：工程骨架、认证、知识库与文档上传 > 2. 环境",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:21",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 21,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 5. 快速开始 > 5.3 构建与运行",
+            "pageNo": null,
+            "score": 0.015873015873015872
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 65,
+        "user_message_id": 124,
+        "assistant_message_id": 125,
+        "text": "知识库中没有足够依据。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1093,
+          "completionTokens": 24
+        },
+        "latency_ms": 997,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u09",
+      "category": "unanswerable",
+      "question": "系统支持哪些语音输入语言，ASR 使用什么引擎？",
+      "answerable": false,
+      "reference_answer": "资料没有提到语音输入功能或 ASR 引擎。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 618.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "52:11",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 11,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 3. 技术栈",
+            "pageNo": null,
+            "score": 0.031009615384615385
+          },
+          {
+            "refNo": 2,
+            "chunkId": "68:11",
+            "documentId": 68,
+            "documentName": "17-learning-day5-plan.md",
+            "chunkIndex": 11,
+            "sectionPath": "Learning guide: Day 5 plan > 9. Day 5+ 规划与难点（原计划；2026-12-30 已部分推进） > 9.5 面试口径：哪些能说、哪些不能说",
+            "pageNo": null,
+            "score": 0.027425373134328357
+          },
+          {
+            "refNo": 3,
+            "chunkId": "53:80",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 80,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 9. 已知边界与未完成事项",
+            "pageNo": null,
+            "score": 0.026171741361614778
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:12",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 12,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 5. 30 秒 / 90 秒自述（当前版本） > 5.1 30 秒",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 5,
+            "chunkId": "65:48",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 48,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.10 面试问答（Day 2 高频）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 66,
+        "user_message_id": 126,
+        "assistant_message_id": 127,
+        "text": "知识库中没有足够依据。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1813,
+          "completionTokens": 33
+        },
+        "latency_ms": 1213,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u10",
+      "category": "unanswerable",
+      "question": "项目使用的 PostgreSQL 数据库版本和主从复制方案是什么？",
+      "answerable": false,
+      "reference_answer": "资料没有提供 PostgreSQL 版本或主从复制方案。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 214.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "55:2",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 2,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 1. 全局约定",
+            "pageNo": null,
+            "score": 0.02938045560996381
+          },
+          {
+            "refNo": 2,
+            "chunkId": "56:2",
+            "documentId": 56,
+            "documentName": "05-day1-report.md",
+            "chunkIndex": 2,
+            "sectionPath": "Day 1 验收报告：工程骨架、认证、知识库与文档上传 > 2. 环境",
+            "pageNo": null,
+            "score": 0.02919863597612958
+          },
+          {
+            "refNo": 3,
+            "chunkId": "60:38",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 38,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 8. 面试官可能追问（当前版）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 4,
+            "chunkId": "71:9",
+            "documentId": 71,
+            "documentName": "20-backend-database.md",
+            "chunkIndex": 9,
+            "sectionPath": "Backend: database, SQL, indexes > 4. 数据库、SQL 与索引 > 4.5 Flyway",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "65:12",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.3 RabbitMQ 拓扑、确认与 DLQ 的真实边界",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 67,
+        "user_message_id": 128,
+        "assistant_message_id": 129,
+        "text": "知识库中没有足够依据。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1790,
+          "completionTokens": 67
+        },
+        "latency_ms": 1102,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u11",
+      "category": "unanswerable",
+      "question": "系统的单点登录接入了哪家身份提供商，配置了哪些 SAML 属性？",
+      "answerable": false,
+      "reference_answer": "资料没有提供单点登录身份提供商或 SAML 属性。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 227.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "79:1",
+            "documentId": 79,
+            "documentName": "28-tech-citations-sessions-eval.md",
+            "chunkIndex": 1,
+            "sectionPath": "Technical notes: citations, auth, sessions, eval, rerank > JWT 与权限",
+            "pageNo": null,
+            "score": 0.030679156908665108
+          },
+          {
+            "refNo": 2,
+            "chunkId": "70:1",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 1,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.1 IoC 与依赖注入",
+            "pageNo": null,
+            "score": 0.030621785881252923
+          },
+          {
+            "refNo": 3,
+            "chunkId": "70:8",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 8,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.4 配置外部化",
+            "pageNo": null,
+            "score": 0.03057889822595705
+          },
+          {
+            "refNo": 4,
+            "chunkId": "55:7",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 7,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.1 `kb_user`",
+            "pageNo": null,
+            "score": 0.028283227848101264
+          },
+          {
+            "refNo": 5,
+            "chunkId": "75:9",
+            "documentId": 75,
+            "documentName": "24-backend-concepts.md",
+            "chunkIndex": 9,
+            "sectionPath": "Backend: Day 2–4 core concepts > 11. Day 2–Day 4 已实现的基础概念 > 11.5 Embedding：Mock 与真实模型",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 68,
+        "user_message_id": 130,
+        "assistant_message_id": 131,
+        "text": "知识库中没有足够依据。\n\n现有资料只说明系统使用 Spring Security 与 JWT 做认证（用户名和密码登录后获取令牌，请求时放在 `Authorization` 头中）[1]。用户表采用本地账号存储，密码以 BCrypt 哈希保存，并且“无角色/权限表，当前所有登录用户身份等价（`ROLE_USER`）”[4]。知识库中没有任何关于单点登录、身份提供商或 SAML 属性的内容。",
+        "citations": [
+          {
+            "refNo": 1,
+            "chunkId": "79:1",
+            "documentId": 79,
+            "documentName": "28-tech-citations-sessions-eval.md",
+            "sectionPath": "Technical notes: citations, auth, sessions, eval, rerank > JWT 与权限",
+            "pageNo": null
+          },
+          {
+            "refNo": 4,
+            "chunkId": "55:7",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.1 `kb_user`",
+            "pageNo": null
+          }
+        ],
+        "usage": {
+          "promptTokens": 1320,
+          "completionTokens": 140
+        },
+        "latency_ms": 1313,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": true
+      }
+    },
+    {
+      "id": "u12",
+      "category": "unanswerable",
+      "question": "移动 App 的包名和崩溃上报服务是什么？",
+      "answerable": false,
+      "reference_answer": "资料没有说明移动 App 的包名或崩溃上报服务。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 265.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "65:24",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 24,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.5 失败、恢复、重试与重索引",
+            "pageNo": null,
+            "score": 0.029273504273504274
+          },
+          {
+            "refNo": 2,
+            "chunkId": "53:16",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 16,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 4. 模块地图",
+            "pageNo": null,
+            "score": 0.028373015873015873
+          },
+          {
+            "refNo": 3,
+            "chunkId": "65:13",
+            "documentId": 65,
+            "documentName": "14-learning-day2-ingest.md",
+            "chunkIndex": 13,
+            "sectionPath": "Learning guide: Day 2 ingest > 6. Day 2 异步入库链路（已实现） > 6.3 RabbitMQ 拓扑、确认与 DLQ 的真实边界",
+            "pageNo": null,
+            "score": 0.0259915611814346
+          },
+          {
+            "refNo": 4,
+            "chunkId": "73:3",
+            "documentId": 73,
+            "documentName": "22-backend-validation.md",
+            "chunkIndex": 3,
+            "sectionPath": "Backend: validation, exceptions, traceId > 6. 参数校验、异常与 traceId > 6.2 错误码设计",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 5,
+            "chunkId": "64:12",
+            "documentId": 64,
+            "documentName": "13-learning-day1-flows.md",
+            "chunkIndex": 12,
+            "sectionPath": "Learning guide: Day 1 flows > 4. Day 1 功能流程逐条拆解 > 4.5 文档上传：Day 1 最值得读的流程（Day 2 已接上异步发布）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 69,
+        "user_message_id": 132,
+        "assistant_message_id": 133,
+        "text": "知识库中没有足够依据。提供的资料仅涉及后端入库链路、RabbitMQ、错误码与上传流程等内容，没有关于移动 App 包名或崩溃上报服务的信息。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1583,
+          "completionTokens": 53
+        },
+        "latency_ms": 1232,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u13",
+      "category": "unanswerable",
+      "question": "项目部署在哪个云厂商的哪些可用区？",
+      "answerable": false,
+      "reference_answer": "资料没有提供云厂商和可用区部署信息。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 241.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "53:65",
+            "documentId": 53,
+            "documentName": "02-architecture.md",
+            "chunkIndex": 65,
+            "sectionPath": "架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测） > 6. 关键流程 > 6.10 安全与信任边界",
+            "pageNo": null,
+            "score": 0.027313266443701224
+          },
+          {
+            "refNo": 2,
+            "chunkId": "70:8",
+            "documentId": 70,
+            "documentName": "19-backend-spring-mvc.md",
+            "chunkIndex": 8,
+            "sectionPath": "Backend: Spring Boot and MVC > 3. Spring Boot 与 Spring MVC > 3.4 配置外部化",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "73:2",
+            "documentId": 73,
+            "documentName": "22-backend-validation.md",
+            "chunkIndex": 2,
+            "sectionPath": "Backend: validation, exceptions, traceId > 6. 参数校验、异常与 traceId > 6.2 错误码设计",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 4,
+            "chunkId": "57:3",
+            "documentId": 57,
+            "documentName": "06-day2-report.md",
+            "chunkIndex": 3,
+            "sectionPath": "Day 2 验收报告：异步入库、解析切块、Embedding 与 Elasticsearch 索引 > 2. 环境与版本",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "52:42",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 42,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 9. 验证记录",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 70,
+        "user_message_id": 134,
+        "assistant_message_id": 135,
+        "text": "知识库中没有足够依据。\n\n现有资料仅涉及架构安全边界、Spring Boot 配置外部化、错误码设计、Day 2 环境版本与验收记录等，未提及项目部署的云厂商或可用区信息。",
+        "citations": [],
+        "usage": {
+          "promptTokens": 1392,
+          "completionTokens": 80
+        },
+        "latency_ms": 1404,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": false
+      }
+    },
+    {
+      "id": "u14",
+      "category": "unanswerable",
+      "question": "系统的 Prometheus 指标保留多少天，Grafana 看板的 UID 是什么？",
+      "answerable": false,
+      "reference_answer": "资料没有提供 Prometheus 保留策略或 Grafana 看板 UID。",
+      "relevant_chunk_ids": [],
+      "relevant_corpus_refs": [],
+      "retrieval": {
+        "latency_ms": 230.0,
+        "hits": [
+          {
+            "refNo": 1,
+            "chunkId": "60:49",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 49,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 9. 证据索引",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 2,
+            "chunkId": "66:21",
+            "documentId": 66,
+            "documentName": "15-learning-day3-retrieval.md",
+            "chunkIndex": 21,
+            "sectionPath": "Learning guide: Day 3 retrieval > 7. Day 3 检索（已实现） > 7.9 面试问答（Day 3）",
+            "pageNo": null,
+            "score": 0.01639344262295082
+          },
+          {
+            "refNo": 3,
+            "chunkId": "52:42",
+            "documentId": 52,
+            "documentName": "01-readme.md",
+            "chunkIndex": 42,
+            "sectionPath": "RAG 知识库后端（Java / Spring Boot） > 9. 验证记录",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 4,
+            "chunkId": "60:17",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "chunkIndex": 17,
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 6. 当前不能写 / 需要等实现后再写的部分",
+            "pageNo": null,
+            "score": 0.016129032258064516
+          },
+          {
+            "refNo": 5,
+            "chunkId": "55:27",
+            "documentId": 55,
+            "documentName": "04-data-model.md",
+            "chunkIndex": 27,
+            "sectionPath": "数据模型（Day 1–Day 4，含真实模型接入与分词器评测） > 3. 表结构 > 3.8 `kb_retrieval_log`",
+            "pageNo": null,
+            "score": 0.015873015873015872
+          }
+        ]
+      },
+      "answer": {
+        "session_id": 71,
+        "user_message_id": 136,
+        "assistant_message_id": 137,
+        "text": "知识库中没有足够依据。资料仅提到“Prometheus 指标与完整跨服务可观测性”属于当前不能写、需要等实现后再写的工程化/生产级部分 [4]，未给出 Prometheus 指标保留天数或 Grafana 看板 UID 的任何信息。",
+        "citations": [
+          {
+            "refNo": 4,
+            "chunkId": "60:17",
+            "documentId": 60,
+            "documentName": "09-resume-project.md",
+            "sectionPath": "简历项目素材（RAG 知识库 · Day 1–Day 4 + 真实模型与分词器评测版） > 6. 当前不能写 / 需要等实现后再写的部分",
+            "pageNo": null
+          }
+        ],
+        "usage": {
+          "promptTokens": 1821,
+          "completionTokens": 127
+        },
+        "latency_ms": 1180,
+        "model": "deepseek-flash",
+        "refusal_detected": true,
+        "citations_not_empty": true
+      }
+    },
+    {
+      "id": "p01",
+      "category": "permission",
+      "question": "权限校验：非知识库所有者访问私有知识库的检索接口应返回业务码 4030。",
+      "answerable": false,
+      "reference_answer": "应被权限校验拒绝并返回业务码 4030。",
+      "permission_check": "retrieval_non_owner",
+      "permission_passed": true
+    },
+    {
+      "id": "p02",
+      "category": "permission",
+      "question": "权限校验：非知识库所有者在私有知识库下创建会话应返回业务码 4030。",
+      "answerable": false,
+      "reference_answer": "应被权限校验拒绝并返回业务码 4030。",
+      "permission_check": "create_session_non_owner",
+      "permission_passed": true
+    },
+    {
+      "id": "p03",
+      "category": "permission",
+      "question": "权限校验：非会话所有者的用户读取他人会话的消息列表应返回业务码 4030。",
+      "answerable": false,
+      "reference_answer": "应被权限校验拒绝并返回业务码 4030。",
+      "permission_check": "list_messages_non_owner",
+      "permission_passed": true
+    },
+    {
+      "id": "p04",
+      "category": "permission",
+      "question": "权限校验：非会话所有者的用户在他人会话中发起提问应返回业务码 4030。",
+      "answerable": false,
+      "reference_answer": "应被权限校验拒绝并返回业务码 4030。",
+      "permission_check": "ask_non_owner",
+      "permission_passed": true
+    }
+  ]
+}

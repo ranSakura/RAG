@@ -2,17 +2,20 @@
 
 > 面向求职展示与 RAG 工程学习的 Java 后端项目：把文档异步入库，用 BM25 + kNN + RRF 做混合检索，再基于检索证据进行带引用的多轮对话（支持 SSE 流式）。
 
-**当前版本：`0.4.0`（Day 4 + 真实模型接入 + Day 5 完整评测与工程化）** · 最后更新：2026-12-30
+**当前版本：`0.4.0`（Day 1–5 + 真实模型接入 + Rerank/grounding 闭环与可观测性）** · 最后更新：2026-12-30
 
 **验证状态（最新回归）**
 
-- `88 / 88` 个 JUnit 单元测试通过（21 个测试类，0 failure / 0 error / 0 skipped）
+- `100 / 100` 个 JUnit 单元测试通过（24 个测试类，0 failure / 0 error / 0 skipped；含新增检索审计 / 指标 / 慢 SQL / 默认配置测试）
 - `12 / 12` 个集成测试通过（`IntegrationFlowIT` 10 + `FailureRecoveryIT` 2，Testcontainers 2.0.5 + 真实 MySQL / RabbitMQ / Elasticsearch 容器）
 - Day 2 验收 `35 / 35`；Day 3 验收 `14 / 14`；Day 4 验收 `27 / 27`（均在真实 SiliconFlow BGE-M3 + DeepSeek Flash 配置下重跑）
 - Day 1 验收 `24 / 24`（HTTP-only 回归；脚本共 26 项，其余 2 项为 DB / 文件检查，依赖 Docker CLI，未纳入本轮最终回归）
-- Day 5 评测：`VECTOR` → `HYBRID` → `HYBRID_RERANK` 检索 Hit@5 `0.690476 → 0.833333 → 0.904762`；HYBRID + DeepSeek Flash 最终回答轮 v4 `chat_errors=0`，42/42 可回答题均带引用，引用精确率 `0.238994`、覆盖率 `0.761905`，14/14 不可回答题均含拒答表达；详见 [docs/day5-report.md](docs/day5-report.md)
+- Day 5 检索与 grounding（60 题固定集，topK=5）：检索 Hit@5 / Recall@5 / MRR 为 `VECTOR` 0.690476 / 0.607143 / 0.492857、`HYBRID` 0.833333 / 0.761905 / 0.586905、`HYBRID_RERANK` 0.904762 / 0.797619 / 0.721032；grounding 在 56 个可回答 / 不可回答问题上 `HYBRID` accuracy 0.75 → `HYBRID_RERANK` 1.0（HYBRID 有 14 个不可回答题被判为有依据，Rerank 为 0）。
+- Day 5 回答质量：HYBRID 基线 v5 / HYBRID_RERANK v1 均 `chat_errors=0`、42/42 可回答题带引用；引用精确率 `0.25 / 0.248408`，覆盖率 `0.761905 / 0.797619`；Rerank 下 14/14 不可回答题拒答且无引用（基线有 4 条带引用）；原始结果在 [eval/rag/results](eval/rag/results)。
 
-> 说明：Day 3 / Day 4 功能代码在 `3169ca5`；真实模型、IK 映射与分词器 A/B 在 `79687a5`；Day 5 集成测试与 CI 在 `ccb2e3a`（CI YAML 修复 `8943705`），评测数据与脚本在 `e0cc302`。Rerank 已用真实 SiliconFlow 服务做过检索对比，但**未做带答案评测**；应用默认仍关闭 Rerank，LLM 默认 `LLM_MAX_TOKENS=1024`（DeepSeek thinking 模型在本地评测中使用 4096）；GitHub Actions 已实跑通过：run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）。评测方法、结果与限制见 [docs/day5-report.md](docs/day5-report.md) 与 [docs/evaluation-report.md](docs/evaluation-report.md)。
+> 说明：Day 3 / Day 4 功能代码在 `3169ca5`；真实模型、IK 映射与分词器 A/B 在 `79687a5`；Day 5 集成测试与 CI 在 `ccb2e3a`（CI YAML 修复 `8943705`），Day 5 评测数据与脚本在 `e0cc302`；本轮 Rerank/grounding 闭环、可观测性与测试在 `4c2b62b`（100 单测 + 12 集成测试）。应用默认仍关闭 Rerank；LLM 默认 `LLM_MAX_TOKENS=4096`、`LLM_TIMEOUT_SECONDS=120`。GitHub Actions 最新 run `52776099246`（commit `4c2b62b`，100 单测 + 12 集成测试）已通过；此前 `52763375978`（commit `8943705`，88 单测 + 12 集成测试）也通过。Rerank 已用真实 SiliconFlow 服务完成检索、grounding 与带答案对比。
+
+> 文档范围：本轮按约定只更新 `README.md`；`docs/` 下其他文件保留此前版本，其中“Rerank 未做带答案评测 / `kb_retrieval_log` 未写入 / 默认 `LLM_MAX_TOKENS=1024`”等描述已不代表当前实现；本轮评测原始结果以 [eval/rag/results](eval/rag/results) 为准。
 
 ---
 
@@ -24,6 +27,7 @@
 - **检索链路**：BM25 与向量 kNN 各自召回 Top 20 → 应用层 RRF（k=60）融合 → 可选 Rerank → 返回带来源定位的命中
 - **对话链路**：会话 / 消息持久化 → 取最近 3 轮（≤800 token）历史 → 检索 → 无依据拒答 → 拼 Prompt → 流式生成 → 解析 `[n]` 引用 → 落库
 - **工程链路**：JWT 鉴权、知识库权限、统一错误码、TraceId、幂等入库、失败恢复、验收脚本、单元测试
+- **可观测性**：检索审计日志 `kb_retrieval_log`、Micrometer/Prometheus 指标、慢 SQL 日志与计数
 
 **明确不做**：不直接封装 RAGFlow / LightRAG 作为核心；不覆盖 OCR、复杂版面还原、GraphRAG、Agent 编排、模型微调；不追求生产级高可用与多租户。
 
@@ -48,9 +52,9 @@
 ### Day 3：检索 API（`POST /api/v1/knowledge-bases/{kbId}/retrieval`）
 
 - 两种模式：`VECTOR`（仅 kNN；`RETRIEVAL_MIN_VECTOR_SCORE=0.75` **仅用于“有依据”判定，不剔除命中**）、`HYBRID`（默认；BM25 Top 20 + kNN Top 20 → 应用层 RRF `k=60`）。当前不支持纯 BM25 模式，`mode` 枚举只有 `VECTOR` / `HYBRID`。
-- “有依据”（`grounded`，对话拒答用）：`VECTOR` 看 kNN 最高分是否 ≥ `RETRIEVAL_MIN_VECTOR_SCORE`；`HYBRID` 为 BM25 有命中或 kNN 最高分 ≥ 该阈值
+- “有依据”（`grounded`，检索响应字段与对话拒答共用）：无 Rerank 时，`VECTOR` 看 kNN 最高分是否 ≥ `RETRIEVAL_MIN_VECTOR_SCORE`；`HYBRID` 为 BM25 有命中或 kNN 最高分 ≥ 该阈值。当请求启用 Rerank 且存在候选时，先 Rerank，再用 Top1 Rerank 分数 ≥ `RETRIEVAL_MIN_RERANK_SCORE`（默认 0.5）判断；此时 BM25 命中不再直接视为有依据。
 - 只检索 `READY` 文档；支持 `topK`（1–20，默认 5）、`rerank`（默认跟随配置）
-- 命中字段：`refNo`、`chunkId`（`documentId:chunkIndex`）、`documentId`、`documentName`、`chunkIndex`、`sectionPath`、`pageNo`、`content`、`score`
+- 命中字段：`refNo`、`chunkId`（`documentId:chunkIndex`）、`documentId`、`documentName`、`chunkIndex`、`sectionPath`、`pageNo`、`content`、`score`；响应对象另含 `grounded`（布尔）
 - 可选 HTTP Rerank（`/rerank`，默认关闭）；关闭时显式 `"rerank": true` 返回 `6003`；启用后调用失败同样按 `6003` 返回（不静默降级）
 - 权限：检索接口对私有库非所有者返回 `4030`、不存在 `4040`（知识库详情等既有接口仍用 `4040` 防枚举）；ES 检索异常 `6004`；查询向量生成失败 / Rerank 失败 `6003`
 - ES `kb_chunks` 索引在启动时由 `EsIndexInitializer` 初始化（当前 `content` / `documentName` 使用 IK Analyzer：`ik_max_word` 索引、`ik_smart` 检索）；检索前从 MySQL 取 `READY` 文档 ID，查询按 `kbId` + `documentId` 集合过滤
@@ -64,19 +68,20 @@
 - 对话流程：读取最近 3 轮 / 800 token 历史 → 保存用户消息 → 检索（`topK` 可覆盖，1–20）→ 无依据时固定拒答 `知识库中没有足够依据`（不调用 LLM，`usage` 为 0/0，`model=null`，助手消息照常落库）→ Prompt 拼接 → 生成 → 解析 `[n]` 并保留有效引用 → 成功后落库助手消息
 - 失败语义：检索 / 模型失败保留 USER 消息、不写 ASSISTANT；SSE 场景发送 `error` 事件；客户端断开取消上游；不自动重试
 - 会话归属：仅会话所有者可读写；不存在 `4040`，他人会话 `4030`；创建会话要求知识库可读；提问时检索阶段会再次校验知识库可读（知识库转为不可读后，非所有者提问会被拒绝）
-- 存储：`kb_chat_session` / `kb_chat_message` 已启用；`kb_retrieval_log` 仍**未写入**；未新增 V3 迁移
+- 存储：`kb_chat_session` / `kb_chat_message` 已启用；`kb_retrieval_log` 自本轮起写入检索审计（traceId、kbId、userId、sessionId、query、mode、rerank、topK、latencyMs、hitCount）；未新增 V3 迁移
 - 修复：SSE 错误内容协商（`GlobalExceptionHandler` 统一返回 `ResponseEntity<Result<Void>>`，`Accept: text/event-stream` 的同步错误仍得到 JSON）；SSE 完成时 ASYNC 派发被 Spring Security 二次拦截导致 `AccessDeniedException`（`dispatcherTypeMatchers(ASYNC, ERROR).permitAll()`）
 - Mock LLM 默认启用；OpenAI 兼容流式客户端已实现，并用真实 DeepSeek `deepseek-flash` 验证了非流式与 SSE（含 `stream_options.include_usage` 的 usage 解析）
 
 ### Day 5：完整评测与工程化
 
 - **固定评测集**：60 题（30 单文档 / 12 多文档 / 14 不可回答 / 4 权限检查），28 篇评测文档共 333,573 字符、769 个 chunk；语料、清单、脚本与结果全部纳入仓库（`eval/rag/`、`scripts/eval_rag.py`）
-- **检索对比**（topK=5）：`VECTOR` Hit@5 0.690476、`HYBRID` 0.833333、`HYBRID_RERANK` 0.904762；真实 SiliconFlow `BAAI/bge-reranker-v2-m3` 只用于该检索对比，平均延迟约 580ms，未做带答案评测
-- **回答质量**（HYBRID + DeepSeek Flash，无 Rerank）：最终轮 v4 的 56 次回答 0 个最终错误；42/42 可回答题带引用、引用精确率 0.238994、覆盖率 0.761905；14/14 不可回答题含拒答表达，严格误拒答 0，另有 9 条可回答回答含宽泛拒答措辞、4 条拒答带引用，均需人工复核
-- **真实模型稳定性**：定位到 DeepSeek Flash 思考模式可能耗尽管 `max_tokens` 导致空回复；评测本地 `.env` 使用 `LLM_MAX_TOKENS=4096`、`LLM_TIMEOUT_SECONDS=120`，应用默认仍为 1024/60（限制，未改）
+- **检索与 grounding 对比**（topK=5）：`VECTOR` Hit@5 / Recall@5 / MRR = `0.690476 / 0.607143 / 0.492857`；`HYBRID` = `0.833333 / 0.761905 / 0.586905`；真实 SiliconFlow `BAAI/bge-reranker-v2-m3` 的 `HYBRID_RERANK` = `0.904762 / 0.797619 / 0.721032`，平均检索延迟约 600ms。grounding 在 56 个可回答 / 不可回答问题（权限题另计）上：HYBRID precision / recall / accuracy = 0.75 / 1.0 / 0.75（TP42/FP14/FN0/TN0），HYBRID_RERANK = 1.0 / 1.0 / 1.0（TP42/TN14/FP0/FN0）。阈值 0.5 仅在本次固定集上校准。
+- **回答质量**：HYBRID 基线 v5 与 HYBRID_RERANK v1 各 56 次回答，均 0 个最终错误、42/42 可回答题带引用；基线 v5 引用精确率 0.25、覆盖率 0.761905，14/14 不可回答题含拒答表达但其中 4 条带引用；Rerank v1（1 次重试）引用精确率 0.248408、覆盖率 0.797619，14/14 不可回答题拒答且无引用。引用指标按相关 chunk 标注计算，不等同于人工事实校验；宽泛拒答措辞在两组中分别有 5 / 7 条可回答回答，仍需人工复核。
+- **真实模型稳定性**：定位到 DeepSeek Flash 思考模式可能耗尽 `max_tokens` 导致空回复；应用默认已改为 `LLM_MAX_TOKENS=4096`、`LLM_TIMEOUT_SECONDS=120`（`.env.example` 同步），本轮评测与该默认值一致。
+- **可观测性与审计**：`kb_retrieval_log` 已写入（本轮 225 行：HYBRID 112 / RERANK 113；chat 带 sessionId，API 为空）；`/actuator/prometheus` 实测 200，可见检索 / grounding / 对话耗时、LLM token、调用与成本指标；审计写入失败不影响检索；慢 SQL 由 MyBatis 拦截器记录 WARN 并计数（本轮无真实慢样本，相关逻辑由单测覆盖）。
 - **集成测试**：Testcontainers 2.0.5 启动 MySQL 8.0 / RabbitMQ 3.13 / Elasticsearch 8.11.4，12 个场景覆盖上传到 READY、检索、非流式/SSE 问答、拒答、重建、删除、Mock 失败与重索引、重复 MQ 消息幂等；测试强制 Mock provider 并清空真实 key；ES 用 cjk 测试覆盖，生产默认映射仍为 IK
-- **CI**：`.github/workflows/ci.yml` 在 Ubuntu + JDK 17 上执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；工作流已实跑通过：GitHub Actions run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）。
-- **未做**：Rerank 带答案评测、人工语义评分、并发/容量压测、`kb_retrieval_log` 写入、真实 Rerank 故障注入；详细证据与口径见 [docs/day5-report.md](docs/day5-report.md)
+- **CI**：`.github/workflows/ci.yml` 在 Ubuntu + JDK 17 上执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；最新 run `52776099246`（commit `4c2b62b`，100 单测 + 12 集成测试）已通过，上一版 run `52763375978` 也已通过。
+- **仍未做**：人工语义评分、并发 / 容量压测、真实 Rerank 故障注入、Prometheus 告警与可视化面板、检索日志清理 / 保留策略、真实慢 SQL 注入、Rerank 默认开启；历史阶段报告与口径见 [docs/day5-report.md](docs/day5-report.md)（不含本轮新增项）
 
 ## 3. 技术栈
 
@@ -89,8 +94,8 @@
 | 安全 | Spring Security 6 + jjwt 0.12（HS256、24h）、BCrypt |
 | 解析 | Apache Tika 2.9.2、PDFBox 3.0.2 |
 | API 文档 | springdoc-openapi 2.3.0 + Knife4j 4.4.0 |
-| 可观测性 | Spring Boot Actuator（health / info）、TraceId 过滤 + MDC |
-| 测试 | JUnit 5 + Mockito（88 个单元测试，无 Spring 上下文 / 无 H2）；Testcontainers 2.0.5（12 个集成测试，真实 MySQL / RabbitMQ / Elasticsearch）；`mock-maker-subclass`（Windows / JDK17 兼容） |
+| 可观测性 | Spring Boot Actuator（health / info / prometheus）、Micrometer 指标、检索审计日志 `kb_retrieval_log`、慢 SQL 日志与计数、TraceId 过滤 + MDC |
+| 测试 | JUnit 5 + Mockito（100 个单元测试 / 24 个测试类，无 Spring 上下文 / 无 H2）；Testcontainers 2.0.5（12 个集成测试，真实 MySQL / RabbitMQ / Elasticsearch）；`mock-maker-subclass`（Windows / JDK17 兼容） |
 | CI | GitHub Actions（Ubuntu + Temurin JDK 17）：`./mvnw -B test` 与 `./mvnw -B verify -Pintegration` |
 
 ## 4. 目录结构
@@ -134,12 +139,13 @@ RAG/
     │   ├── document/             # 文档上传、维护 API、解析 / 切块 / 存储
     │   ├── ingest/               # MQ 生产者 / 消费者、任务恢复、生命周期
     │   ├── embedding/            # Embedding 客户端（Mock / OpenAI 兼容）
-    │   ├── retrieval/            # 检索服务、RRF、ES 查询、Rerank、检索日志（未写入）
+    │   ├── retrieval/            # 检索服务、RRF、ES 查询、Rerank、检索日志（已写入）
+    │   ├── observability/        # Micrometer 指标、慢 SQL 拦截、LLM 成本估算
     │   ├── chat/                 # 会话、消息、Prompt、引用解析、SSE、LLM 客户端
     │   ├── search/               # EsIndexInitializer、ES 索引与文档访问
     │   ├── common/               # Result、错误码、异常、TraceId、分页
     │   └── config/               # 属性绑定、安全、OpenAPI、MyBatis-Plus、线程池
-    └── test/java/io/github/ransakura/rag/   # 21 个单元测试类，88 个测试
+    └── test/java/io/github/ransakura/rag/   # 24 个单元测试类，100 个测试
         └── integration/                     # TestEnvironment/IntegrationTestBase + 2 个 IT（12 个场景）
 ```
 
@@ -173,7 +179,7 @@ docker compose ps
 .\mvnw.cmd -s ..\.tmp\mvn-settings.xml clean package
 
 # 启动（二选一）
-java -jar target\rag-knowledge-base-0.4.0.jar
+java -jar target\rag-knowledge-base.jar
 # 或
 .\mvnw.cmd -s ..\.tmp\mvn-settings.xml spring-boot:run
 ```
@@ -183,6 +189,7 @@ java -jar target\rag-knowledge-base-0.4.0.jar
 - 应用从**当前工作目录**读取 `.env`，因此请在 `RAG/` 目录启动。
 - 启动后：
   - 健康检查：`http://127.0.0.1:8080/actuator/health`
+  - Prometheus 指标：`http://127.0.0.1:8080/actuator/prometheus`（公开 GET；仅暴露 health / info / prometheus）
   - 接口文档：`http://127.0.0.1:8080/doc.html`（Knife4j）或 `/swagger-ui.html`
   - 检索索引：`EsIndexInitializer` 在启动时确保 `kb_chunks` 存在（IK Analyzer：`ik_max_word` / `ik_smart`；cjk 基线见评测报告）
 - 数据库由 Flyway 自动迁移（V1 建表、V2 增加 `publish_attempts`），无需手工执行 `scripts/init_db.sql`。
@@ -192,16 +199,16 @@ java -jar target\rag-knowledge-base-0.4.0.jar
 ### 6.1 单元测试与集成测试
 
 ```powershell
-# 单元测试（88 个，不启动 Spring 上下文）
+# 单元测试（100 个，24 个测试类，不启动 Spring 上下文）
 .\mvnw.cmd -s ..\.tmp\mvn-settings.xml test
 # 集成测试（12 个，Testcontainers 启动真实 MySQL / RabbitMQ / ES）
 .\mvnw.cmd -s ..\.tmp\mvn-settings.xml verify -Pintegration
 ```
 
-- 单元测试覆盖认证 / 知识库 / 文档 / 入库 / 解析切块 / Embedding / ES 映射（IK）/ OpenAI 兼容客户端（含 `stream_options`）/ 检索 / RRF / Rerank / 会话 / 引用解析 / Prompt / SSE / 权限 / 异常处理等。
+- 单元测试覆盖认证 / 知识库 / 文档 / 入库 / 解析切块 / Embedding / ES 映射（IK）/ OpenAI 兼容客户端（含 `stream_options`）/ 检索 / RRF / Rerank / 会话 / 引用解析 / Prompt / SSE / 权限 / 异常处理 / 检索审计 / 指标与成本估算 / 慢 SQL 拦截 / 配置默认值等。
 - 集成测试位于 `src/test/java/io/github/ransakura/rag/integration/`，共 12 个场景：`IntegrationFlowIT`（10）覆盖 Flyway、ES mapping、上传→READY、VECTOR/HYBRID 检索、非流式/SSE 问答、拒绝无依据、重建、删除清理；`FailureRecoveryIT`（2）覆盖 Mock 失败→FAILED→重建恢复、旧 MQ 消息重复投递幂等。
 - 集成测试通过 `@DynamicPropertySource` 强制使用 Mock Embedding / Mock Chat，并清空 API Key（不读取 `.env`）；ES 使用标准镜像内置 `cjk`，IK 默认映射由单元测试覆盖。运行需要 Docker daemon；Windows Docker Desktop 本机曾需设置 `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine`（CI runner 使用默认 Docker）。
-- GitHub Actions 配置在 `.github/workflows/ci.yml`，执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；**工作流已实跑通过：run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）**。
+- GitHub Actions 配置在 `.github/workflows/ci.yml`，执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；**最新 run `52776099246`（commit `4c2b62b`，100 单测 + 12 集成测试）与上一 run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）均已通过**。
 
 ### 6.2 验收脚本
 
@@ -218,22 +225,24 @@ python -X utf8 scripts/day4-acceptance-test.py                   # 27 项：会�
 - 验收脚本会真实创建知识库、文档、会话等数据，**不会自动清理**；可重复运行，但会累积测试数据。
 - Day 2 / Day 3 / Day 4 验收依赖 RabbitMQ 与 Elasticsearch 可用（文档需要异步入库到 `READY`）；脚本兼容 Mock 与真实 OpenAI 兼容 LLM，本轮在真实 DeepSeek 配置下重跑通过；Rerank 默认关闭，**未纳入端到端验收**。
 - `--skip-db-check` 仅影响 Day 1 的两项 DB / 文件检查；完整模式需要本机 Docker CLI，受限沙箱中可能无法执行。
+- 评测脚本：`scripts/eval_rag.py` 支持 `ingest` / `run` / `export-chunks`；`run` 使用 `--label <label>`、`--mode VECTOR|HYBRID|HYBRID_RERANK`、`--with-answers`，结果写入 `eval/rag/results/<label>.json`；先 `ingest` 或提供已有 state，完整参数见 `python -X utf8 scripts/eval_rag.py run --help`。Rerank 模式下应用端需设置 `RERANK_ENABLED=true`；本轮提交的结果标签为 `full-hybrid-answers-v5` 与 `full-hybrid-rerank-answers-v1`。
 
 ### 6.3 本轮验证结果
 
 | 验证项 | 结果 | 说明 |
 | --- | --- | --- |
-| 单元测试 | **88 / 88** | 21 个测试类，surefire 0 failure / 0 error / 0 skipped |
-| 集成测试 | **12 / 12** | Testcontainers 2.0.5；`IntegrationFlowIT` 10 + `FailureRecoveryIT` 2，failsafe 0 failure / 0 error；本机全量 `verify -Pintegration` 耗时约 2 分 45 秒 |
+| 单元测试 | **100 / 100** | 24 个测试类，surefire 0 failure / 0 error / 0 skipped |
+| 集成测试 | **12 / 12** | Testcontainers 2.0.5；`IntegrationFlowIT` 10 + `FailureRecoveryIT` 2，failsafe 0 failure / 0 error；本机最近一次全量 `verify -Pintegration` 约 2 分 26 秒 |
 | Day 1 验收 | **24 / 24**（HTTP-only） | 本轮未重跑；脚本共 26 项（24 HTTP + 2 DB/文件） |
 | Day 2 验收 | **35 / 35** | 真实 BGE-M3 / DeepSeek + IK 配置下重跑；覆盖异步入库、中文、重试、重建、删除等 |
 | Day 3 验收 | **14 / 14** | 真实模型配置下重跑；HYBRID / VECTOR、来源正确性、权限、参数校验 |
 | Day 4 验收 | **27 / 27** | 真实模型下重跑；会话、非流式、默认/显式 SSE、拒答、引用、权限 |
-| Day 5 检索评测 | 见报告 | 60 题：VECTOR Hit@5 0.690476 / HYBRID 0.833333 / HYBRID_RERANK 0.904762；权限 4/4 |
-| Day 5 回答评测 | 见报告 | HYBRID + DeepSeek Flash v4：56 次回答 0 个最终错误；42/42 带引用；引用精确率 0.238994、覆盖率 0.761905；14/14 拒答；详见 [docs/day5-report.md](docs/day5-report.md) |
-| 真实模型接入 | 通过 | SiliconFlow `BAAI/bge-m3`（1024 维）与 DeepSeek `deepseek-flash`；含非流式 RAG 冒烟；Rerank 已做检索侧真实对比，未做带答案评测 |
+| Day 5 检索与 grounding | 见 `eval/rag/results` | 60 题固定集；检索 Hit@5 / Recall@5 / MRR 见 §2；grounding 56 题 HYBRID accuracy 0.75 → HYBRID_RERANK 1.0（TP42/FN0；FP 14 → 0） |
+| Day 5 回答评测 | 见 `eval/rag/results` | HYBRID v5 / HYBRID_RERANK v1 均 0 错误；42/42 带引用；引用精确率 0.25 / 0.248408，覆盖率 0.761905 / 0.797619；Rerank 下 14/14 不可回答题无引用 |
+| 可观测性与审计 | 实测通过 | `kb_retrieval_log` 225 行；`/actuator/prometheus` 200；检索 / grounding / 对话 / LLM token 指标可见；无真实慢 SQL 样本 |
+| 真实模型接入 | 通过 | SiliconFlow `BAAI/bge-m3`（1024 维）与 DeepSeek `deepseek-flash`；Rerank 已完成检索、grounding 与带答案评测，结果见 `eval/rag/results` |
 | 分词器 A/B | 见报告 | cjk 基线 → IK：BM25 Hit@5 `0.966667 → 1.0`；HYBRID / VECTOR 已饱和不变 |
-| 代码与评测提交 | 已提交 | 功能代码 `3169ca5`；真实模型 + IK + 分词器评测 `79687a5`；集成测试 + CI `ccb2e3a`；Day 5 评测资产 `e0cc302` |
+| 代码与评测提交 | 已提交 | 功能代码 `3169ca5`；真实模型 + IK + 分词器评测 `79687a5`；集成测试 + CI `ccb2e3a`；Day 5 评测资产 `e0cc302`；Rerank/grounding 与可观测性 `4c2b62b` |
 
 更细的验证命令、日志与问题记录见 [docs/day5-report.md](docs/day5-report.md)、[docs/day3-report.md](docs/day3-report.md)、[docs/day4-report.md](docs/day4-report.md)；分词器 A/B 见 [docs/evaluation-report.md](docs/evaluation-report.md)。
 
@@ -263,7 +272,7 @@ python -X utf8 scripts/day4-acceptance-test.py                   # 27 项：会�
 | 消息 | GET | `/api/v1/chat-sessions/{sessionId}/messages` | 消息分页列表（时间升序，含引用） |
 | 消息 | POST | `/api/v1/chat-sessions/{sessionId}/messages` | 提问：默认 SSE；`?stream=false` 返回 JSON；`?stream=true` 显式 SSE |
 
-另有 Actuator（`/actuator/health`、`/actuator/info`）与 OpenAPI / Knife4j 文档端点；无公开的注册 / 登录以外匿名业务接口。
+另有 Actuator（`/actuator/health`、`/actuator/info`、`/actuator/prometheus`）与 OpenAPI / Knife4j 文档端点；除注册 / 登录 / 健康检查 / Prometheus 指标外，没有公开的匿名业务接口。
 
 ### 最小联调示例（检索 + 对话）
 
@@ -346,7 +355,8 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 | —（固定） | `20` | `topK` 上限写死为 20，没有环境变量；超过返回 `4001` |
 | `RETRIEVAL_CANDIDATE_SIZE` | `20` | BM25 / kNN 各路候选数（取 `max(topK, candidateSize)`） |
 | `RETRIEVAL_RRF_K` | `60` | RRF 平滑常数 |
-| `RETRIEVAL_MIN_VECTOR_SCORE` | `0.75` | 纯 VECTOR 模式的“有依据”阈值（HYBRID 仅作兜底） |
+| `RETRIEVAL_MIN_VECTOR_SCORE` | `0.75` | 无 Rerank 时 VECTOR 的“有依据”阈值；HYBRID 中作为兜底 |
+| `RETRIEVAL_MIN_RERANK_SCORE` | `0.5` | 启用 Rerank 且存在候选时，Top1 Rerank 分数达到该值才判定 grounded；仅在本轮固定集上校准 |
 | `RERANK_ENABLED` | `false` | 是否启用 HTTP Rerank |
 | `RERANK_BASE_URL` / `RERANK_API_KEY` / `RERANK_MODEL` | 空 | Rerank 服务配置（`{baseUrl}/rerank`） |
 | `RERANK_TIMEOUT_SECONDS` | `10` | Rerank 超时 |
@@ -358,8 +368,8 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 | `LLM_PROVIDER` | `mock` | `mock` 或 `openai` |
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | 空 | OpenAI 兼容 `/chat/completions`（流式）配置；`provider=openai` 时必填 |
 | `LLM_TEMPERATURE` | `0.2` | 采样温度 |
-| `LLM_MAX_TOKENS` | `1024` | 单次回答最大 token |
-| `LLM_TIMEOUT_SECONDS` | `60` | 模型请求超时（秒） |
+| `LLM_MAX_TOKENS` | `4096` | 单次回答最大 token（含思考模型 reasoning token） |
+| `LLM_TIMEOUT_SECONDS` | `120` | 模型请求超时（秒） |
 | `LLM_HISTORY_ROUNDS` | `3` | 携带的最近历史轮数 |
 | `LLM_HISTORY_MAX_TOKENS` | `800` | 历史 token 估算上限，超出丢最旧完整轮 |
 | `CHAT_REFUSAL_TEXT` | `知识库中没有足够依据` | 无依据时的固定拒答文案 |
@@ -370,24 +380,35 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 
 > `LLM_MOCK_*`、`CHAT_REFUSAL_TEXT`、`CHAT_SSE_TIMEOUT_MS`、`INGEST_*`、`RETRIEVAL_*` 等未在 `.env.example` 中逐项列出时，使用上表默认值。
 >
-> OpenAI 兼容聊天客户端会发送 `stream_options.include_usage=true`，从最终的 usage chunk 读取 prompt / completion token；Mock 客户端仍用估算 token。
+> OpenAI 兼容聊天客户端会发送 `stream_options.include_usage=true`，从最终的 usage chunk 读取 prompt / completion token；Mock 客户端仍用估算 token。DeepSeek Flash 等思考模型会把 reasoning token 计入最大输出预算，`max_tokens` 过小可能在返回正文前截断；本轮已将默认值调整为 4096 / 120 秒。
+
+### 8.5 可观测性
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `OBSERVABILITY_SLOW_QUERY_THRESHOLD_MS` | `200` | MyBatis SQL 耗时 ≥ 该值时记录 WARN 并计数（不记录 SQL 文本） |
+| `OBSERVABILITY_LLM_PROMPT_COST_PER_MILLION` | `0` | 每百万输入 token 的估算单价；默认 0 表示不计价 |
+| `OBSERVABILITY_LLM_COMPLETION_COST_PER_MILLION` | `0` | 每百万输出 token 的估算单价；默认 0 |
+
+> Micrometer 指标通过 `/actuator/prometheus` 暴露（`rag_retrieval_duration_seconds`、`rag_retrieval_grounding_total`、`rag_chat_duration_seconds`、`rag_llm_tokens_total`、`rag_llm_calls_total`、`rag_llm_cost_estimated_total` 等）。检索审计写入 `kb_retrieval_log`；审计写入失败只记录 WARN 与失败计数，不影响检索结果。慢 SQL 标签仅包含 query / update / other。LLM 成本只有在配置单价后才有非零值，默认 0 为“未计价”。
 
 
 ## 9. 验证记录
 
 | 项目 | 结果 | 证据 |
 | --- | --- | --- |
-| JUnit 单元测试 | **88 / 88** | `.\mvnw.cmd -s ..\.tmp\mvn-settings.xml test`；21 个测试类 |
-| 集成测试 | **12 / 12** | `.\mvnw.cmd -s ..\.tmp\mvn-settings.xml verify -Pintegration`；Testcontainers 2.0.5；本机全长 2 分 45 秒 |
+| JUnit 单元测试 | **100 / 100** | `.\mvnw.cmd -s ..\.tmp\mvn-settings.xml test`；24 个测试类 |
+| 集成测试 | **12 / 12** | `.\mvnw.cmd -s ..\.tmp\mvn-settings.xml verify -Pintegration`；Testcontainers 2.0.5；本机最近一次全量约 2 分 26 秒 |
 | Day 2 验收 | **35 / 35** | 真实 BGE-M3 / DeepSeek + IK 配置下重跑（工作区 `.tmp/day2-acceptance-test-post-ik.log`） |
 | Day 3 验收 | **14 / 14** | 真实模型配置下重跑（`.tmp/day3-acceptance-test-post-ik.log`） |
 | Day 4 验收 | **27 / 27** | 真实 DeepSeek 下重跑；SSE 事件序列 `delta×4 → citations → done`（`.tmp/day4-acceptance-test-post-ik.log`） |
 | Day 1 验收 | **24 / 24**（HTTP-only） | 本轮未重跑；脚本共 26 项（24 HTTP + 2 DB/文件） |
-| Day 5 检索评测 | 见报告 | 固定 60 题：VECTOR / HYBRID / HYBRID_RERANK 的 Hit@5 `0.690476 / 0.833333 / 0.904762`，详见 [docs/day5-report.md](docs/day5-report.md) |
-| Day 5 回答评测 | 见报告 | HYBRID + DeepSeek Flash v4：56 次回答 0 个最终错误；42/42 带引用；引用精确率 0.238994、覆盖率 0.761905；详见 [docs/day5-report.md](docs/day5-report.md) |
-| 真实模型接入 | 通过 | BGE-M3（SiliconFlow）1024 维；DeepSeek Flash 非流式 / SSE 冒烟；Rerank 检索侧真实对比见 Day 5 报告 |
+| Day 5 检索与 grounding | 见 `eval/rag/results` | 固定 60 题：检索 Hit@5 / Recall@5 / MRR 见 §2；grounding 56 题 HYBRID accuracy 0.75 → HYBRID_RERANK 1.0 |
+| Day 5 回答评测 | 见 `eval/rag/results` | HYBRID v5 / HYBRID_RERANK v1 均 0 错误、42/42 带引用；引用精确率 `0.25 / 0.248408`、覆盖率 `0.761905 / 0.797619` |
+| 可观测性与审计 | 实测通过 | 审计日志 225 行；`/actuator/prometheus` 200；检索 / grounding / 对话 / LLM token 与成本指标可见 |
+| 真实模型接入 | 通过 | BGE-M3（SiliconFlow）1024 维；DeepSeek Flash；Rerank 已完成检索、grounding 与带答案评测 |
 | 分词器 A/B | 见报告 | cjk 基线 → IK：BM25 Hit@5 `0.966667 → 1.0`；HYBRID / VECTOR 饱和不变 |
-| 代码与评测提交 | 已提交 | 功能代码 `3169ca5`；真实模型 + IK + 分词器评测 `79687a5`；集成测试 + CI `ccb2e3a`；Day 5 评测资产 `e0cc302` |
+| 代码与评测提交 | 已提交 | 功能代码 `3169ca5`；真实模型 + IK + 分词器评测 `79687a5`；集成测试 + CI `ccb2e3a`；Day 5 评测资产 `e0cc302`；Rerank/grounding 与可观测性 `4c2b62b` |
 
 > 验收数据会保留在本地数据库与 ES 中；`KB` 数量随运行次数累积，属正常现象。Day 1 完整 26 项模式在具备 Docker CLI 的机器上可执行（`--skip-db-check` 不加即可）。
 
@@ -403,7 +424,7 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 | [docs/day2-report.md](docs/day2-report.md) | Day 2 验收报告：异步入库、解析 / 切块 / ES、恢复、BOM / 中文乱码修复 |
 | [docs/day3-report.md](docs/day3-report.md) | **Day 3 报告**：检索 API、RRF、Rerank、权限、修复与验证 |
 | [docs/day4-report.md](docs/day4-report.md) | **Day 4 报告**：会话 / 消息、SSE 流式、拒答、引用、安全 / 错误协商修复 |
-| [docs/data-model.md](docs/data-model.md) | 数据表与 ES 映射（`kb_retrieval_log` 仍未写入） |
+| [docs/data-model.md](docs/data-model.md) | 数据表与 ES 映射（文档停留在上一阶段；`kb_retrieval_log` 已在当前实现中写入） |
 | [docs/learning-guide.md](docs/learning-guide.md) | 学习路线、源码阅读顺序与 Day 5 完整业务学习 |
 | [docs/backend-fundamentals.md](docs/backend-fundamentals.md) | 后端基础笔记与项目回扣（认证、事务、消息队列、检索与对话等） |
 | [docs/resume-project.md](docs/resume-project.md) | 简历项目描述与面试问答素材（含 Day 5 评测与工程化结果） |
@@ -415,16 +436,17 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 ### 11.1 评测与真实模型（当前已完成 vs 未完成）
 
 - **已完成**：
-  - 真实 SiliconFlow `BAAI/bge-m3`（1024 维）与 DeepSeek `deepseek-flash` 接入验证；DeepSeek 非流式/SSE 问答已跑通并解析 usage；Day 2 / Day 3 / Day 4 验收在真实配置下重跑通过。
-  - 固定 20 篇语料 × 30 条查询的小型合成集上完成 `cjk → IK Analyzer` 分词器 A/B：BM25 Hit@5 `0.966667 → 1.0`、Recall@5 `0.95 → 1.0`、MRR `0.95 → 0.983333`；q21 从 Top5 未命中变为第 1。API `HYBRID` / `VECTOR` 在该小集上饱和，指标不变。详见 [docs/evaluation-report.md](docs/evaluation-report.md)。
-  - Day 5 固定 60 题完整评测：检索（VECTOR / HYBRID / 真实 HYBRID_RERANK）与回答质量（HYBRID + DeepSeek Flash）均已完成；真实 Rerank 在检索侧对比中有效，结果见 [docs/day5-report.md](docs/day5-report.md)。
-  - 工程化：12 个 Testcontainers 集成测试、GitHub Actions 工作流；默认单测 88 个；覆盖失败恢复、重建、删除、重复 MQ 消息幂等与 SSE。详见 [docs/day5-report.md](docs/day5-report.md)。
+  - 真实 SiliconFlow `BAAI/bge-m3`（1024 维）与 DeepSeek `deepseek-flash` 接入，Day 2 / Day 3 / Day 4 验收在真实配置下重跑通过。
+  - 固定 20 篇语料 × 30 条查询上完成 `cjk → IK Analyzer` A/B：BM25 Hit@5 `0.966667 → 1.0`、Recall@5 `0.95 → 1.0`、MRR `0.95 → 0.983333`；q21 从 Top5 未命中变为第 1。API `HYBRID` / `VECTOR` 在该小集上饱和，指标不变。详见 [docs/evaluation-report.md](docs/evaluation-report.md)。
+  - Day 5 固定 60 题完整评测：检索（VECTOR / HYBRID / 真实 HYBRID_RERANK）、grounding 与带答案对比均完成；`HYBRID_RERANK` 的 Hit@5 从 `0.833333` 提升到 `0.904762`，grounding accuracy 从 `0.75` 提升到 `1.0`，回答引用覆盖率从 `0.761905` 提升到 `0.797619`。原始结果在 `eval/rag/results/`，代码与结果提交 `4c2b62b`。
+  - 默认 LLM 配置已修复：`LLM_MAX_TOKENS=4096`、`LLM_TIMEOUT_SECONDS=120`；本轮两组回答评测 `chat_errors=0`。
+  - 可观测性与审计：`kb_retrieval_log` 已写入；`/actuator/prometheus` 可用；检索 / grounding / 对话 / LLM token 与成本指标可见；慢 SQL 拦截器已实现并有单测。
+  - 工程化：100 个单测（24 个测试类）、12 个 Testcontainers 集成测试、GitHub Actions 工作流；最新 run `52776099246`（commit `4c2b62b`，100 单测 + 12 集成测试）通过。
 - **未完成 / 未证明**：
-  - **Rerank 未做带答案评测**：仅检索侧对比，且应用最终配置仍 `RERANK_ENABLED=false`；未验证 Rerank 对回答质量、引用精确率或成本的影响。
-  - 回答质量评测为小规模合成集、单次运行，无人工语义评分；引用精确率/覆盖率与拒答规则都有局限，不能解读为“回答准确率”。
-  - DeepSeek Flash 的思考模式可能耗尽 `LLM_MAX_TOKENS` 导致空回复；评测本地 `.env` 已验证 `LLM_MAX_TOKENS=4096` 可消除最终错误，但应用默认仍为 1024，属于已知配置限制。
-  - `kb_retrieval_log` 仍未写入；无并发/容量压测与真实 Rerank 故障注入。
-  - GitHub Actions 工作流已实跑通过（run `52763375978`，commit `8943705`，88 单测 + 12 集成测试）；集成测试的 ES 使用 cjk，未在容器内验证 IK 插件。
+  - Rerank 默认仍关闭（`RERANK_ENABLED=false`）；`min-rerank-score=0.5` 仅在本次 56 题 grounding 集上校准，样本来自小规模合成集，不能外推。
+  - 回答质量评测无人工语义评分；引用精确率 / 覆盖率按标注的相关 chunk 计算，不能解读为“回答准确率”；HYBRID 基线 / Rerank 分别有 5 / 7 条可回答回答含宽泛拒答措辞，需要人工复核。
+  - 无并发 / 容量压测、无真实 Rerank 故障注入、无 LLM 配额 / 限流、无检索日志保留与清理策略、无 Prometheus 告警规则与可视化看板。
+  - 慢 SQL 只有单测覆盖、无真实慢 SQL 样本；LLM 成本默认单价为 0，成本指标不是实际账单；集成测试的 ES 使用 cjk，未在容器内验证 IK 插件。
 - **Mock 仍是安全默认**：`.env.example` 默认 `mock` Embedding/LLM；仓库不包含真实密钥，本地 `.env` 不提交。Mock 只用于确定性单元测试 / 验收，不能代表真实检索/生成效果。
 
 ### 11.2 检索
@@ -432,11 +454,11 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 - 只检索 `READY` 文档；`PENDING` / `FAILED` / `DELETING` 不参与。
 - 无查询改写、无元数据过滤（除 `kbId` / `documentId` 外）、无分页、无融合权重、无多路召回（仅 BM25 + kNN 两路）。
 - **模式范围**：`mode` 枚举只有 `VECTOR` 与 `HYBRID`；`VECTOR` 只走 kNN，`HYBRID` 走 BM25 + kNN + RRF。不支持纯 BM25 关键词模式，`mode=BM25` 会按未知枚举返回 `4001`。Day 3 验收覆盖 `HYBRID` 与 `VECTOR`。
-- `VECTOR` 用 `min-vector-score=0.75` 判断“有依据”，该阈值是**启发式配置，未经评测校准**；`HYBRID` 只要 BM25 有命中就视为有依据（不判断相关性强度），因此即使向量相似度低也可能返回弱相关结果。
+- `VECTOR` 用 `min-vector-score=0.75` 判断“有依据”，该阈值仍是**启发式配置，未经单独校准**；无 Rerank 的 `HYBRID` 仍以 BM25 任意命中或向量阈值判定有依据，BM25 命中不判断相关性强度。启用 Rerank 且存在候选时改由 Top1 Rerank 分数 ≥ `min-rerank-score`（默认 0.5）判定，该阈值仅在 56 题固定集上校准。
 - 分词器 A/B 只在 20 篇合成语料 / 30 条查询上做了单次运行；`api_hybrid` 已饱和且延迟变化含噪声，不能据此声称排序或性能普遍提升（见 [evaluation-report.md](docs/evaluation-report.md)）。
-- `kb_retrieval_log` 表仍**未写入**，检索无审计 / 指标表。
+- `kb_retrieval_log` 已写入检索审计；无日志保留 / 清理策略，审计写入失败只告警不影响检索。
 - 无 Redis 缓存、无限流；检索为同步调用。错误码：ES 检索异常 → `6004`；查询向量生成失败 / Rerank 失败（含显式 `rerank=true` 但服务未启用）→ `6003`；入库阶段 Embedding 失败仍为 `6002`。
-- `rerank=true` 时若重排失败按 `6003` 返回（不静默降级）；Rerank 未对接真实服务，未纳入端到端验收。
+- `rerank=true` 时若重排失败按 `6003` 返回（不静默降级）；Rerank 已用真实 SiliconFlow 服务完成检索、grounding 与带答案对比，但默认关闭，未纳入常规验收脚本。
 
 ### 11.3 对话与 SSE
 
@@ -450,7 +472,7 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 
 ### 11.4 工程与运维
 
-- **已有 CI（GitHub Actions，已实跑通过 run `52763375978`）与 Testcontainers 集成测试**；但无覆盖率门槛；无 Prometheus / 指标、无完整分布式链路追踪（仅 TraceId + 日志）；无 Outbox；无管理员后台 / 知识库统计 / 任务进度查询 / 文档在线预览。
+- **已有 CI（GitHub Actions，最新 run `52776099246`）与 Testcontainers 集成测试、Prometheus 指标和检索审计**；但无覆盖率门槛；无告警规则 / 看板 / 指标长期存储、无完整分布式链路追踪（仅 TraceId + 日志）；无 Outbox；无管理员后台 / 知识库统计 / 任务进度查询 / 文档在线预览。
 - 本地运行集成测试需要可用的 Docker daemon；Windows 本机 Testcontainers 2.0.5 需要 `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine`（或由 Testcontainers 识别的 Docker 配置）；CI 环境使用默认 Docker。
 - 无文档版本管理；重建索引为同步触发异步任务，无批量重建 API；失败重试需手动 `reindex` 或恢复调度。
 - `kb_document.file_sha256` 仅记录文件指纹，**未做内容去重 / 秒传**；同一文件可重复上传为不同文档。
@@ -460,22 +482,22 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 
 ### 11.5 文档与交付
 
-- 文档更新范围：`README.md`、`docs/api.md`、`docs/architecture.md`、`docs/data-model.md`、`docs/day5-report.md`、`docs/evaluation-report.md`、`docs/learning-guide.md`、`docs/backend-fundamentals.md`、`docs/resume-project.md`，以及 `docs/day2-report.md` / `docs/day3-report.md` / `docs/day4-report.md` 的顶部后续变更注记；当前口径已同步 Day 5 评测、CI 与真实模型限制（见[文档导航](#10-文档导航)）。
+- 文档更新范围：本轮（Rerank/grounding + 可观测性）按约定只更新 `README.md`；`docs/` 下其他文件仍为上一阶段版本。
 - Day 1 完整 26 项验收需 Docker CLI 执行 DB / 文件检查；本轮最终回归只执行 HTTP-only 24 项。
-- 本版本已在真实 BGE-M3 + DeepSeek Flash 配置下跑通入库、检索与问答，Day 5 固定集评测见 [docs/day5-report.md](docs/day5-report.md)；Rerank 仅在检索侧做了真实对比，**未做带答案评测**；分词器 A/B 与 Day 5 评测均为小规模合成集上的单次运行，不能外推为生产质量。
+- 本版本已在真实 BGE-M3 + DeepSeek Flash 配置下跑通入库、检索与问答；Rerank 已完成检索、grounding 与带答案评测，但默认关闭，阈值仅在小型固定集上校准；分词器 A/B 与 Day 5 评测均为小规模合成集上的单次运行，不能外推为生产质量。
 
 ## 12. 版本与提交
 
 | 项目 | 值 |
 | --- | --- |
-| 项目版本 | `0.4.0`（Day 4 + 真实模型接入 + Day 5 完整评测与工程化） |
-| 代码与评测提交 | `e0cc302`（Day 5 评测资产）；`ccb2e3a`（集成测试 + CI）；`8943705`（CI YAML 修复）；`79687a5`（真实模型 + IK + 分词器评测）；功能代码基线 `3169ca5` |
-| 测试 | 88 个 JUnit 单元测试（21 个测试类）+ 12 个集成测试（Testcontainers 2.0.5） |
+| 项目版本 | `0.4.0`（Day 1–5 + 真实模型 + Rerank/grounding 闭环与可观测性） |
+| 代码与评测提交 | `4c2b62b`（Rerank/grounding + 可观测性，最新）；`e0cc302`（Day 5 评测资产）；`ccb2e3a`（集成测试 + CI）；`8943705`（CI YAML 修复）；`79687a5`（真实模型 + IK + 分词器评测）；功能代码基线 `3169ca5` |
+| 测试 | 100 个 JUnit 单元测试（24 个测试类）+ 12 个集成测试（Testcontainers 2.0.5） |
 | 验收 | Day 1 24/24（HTTP-only）；Day 2 35/35；Day 3 14/14；Day 4 27/27 |
-| Day 5 评测 | 检索 VECTOR / HYBRID / HYBRID_RERANK Hit@5 = 0.690476 / 0.833333 / 0.904762；回答 v4：0 个最终错误、42/42 带引用、引用精确率 0.238994、覆盖率 0.761905、14/14 拒答 |
-| 真实模型 | 本地 `.env`：Embedding = SiliconFlow `BAAI/bge-m3`；LLM = DeepSeek `deepseek-flash`；`.env.example` 默认 Mock；评测本地 `LLM_MAX_TOKENS=4096` |
+| Day 5 评测 | 检索 VECTOR / HYBRID / HYBRID_RERANK Hit@5 = 0.690476 / 0.833333 / 0.904762；HYBRID v5 与 HYBRID_RERANK v1 回答均 0 错误、42/42 带引用；Rerank grounding accuracy 1.0；最新 CI run `52776099246` |
+| 真实模型 | 本地 `.env`：Embedding = SiliconFlow `BAAI/bge-m3`；LLM = DeepSeek `deepseek-flash`；`.env.example` 默认 Mock；应用默认 `LLM_MAX_TOKENS=4096`、`LLM_TIMEOUT_SECONDS=120`；Rerank 已完成检索、grounding 与带答案评测 |
 | 分词器 | 当前 IK Analyzer（`ik_max_word` / `ik_smart`）；cjk 基线结果见评测报告 |
-| 未实现 | Rerank 带答案评测、人工语义评测、并发/容量压测、V3 迁移、`kb_retrieval_log` 写入 |
+| 未实现 | 人工语义评测、并发/容量压测、Rerank 默认开启、真实 Rerank 故障注入、Prometheus 告警与可视化面板、日志清理、V3 迁移 |
 
 ---
 

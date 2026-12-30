@@ -4,6 +4,8 @@
 > 代码版本：`0.4.0`（day4）；代码提交 `3169ca5`（Day 3 与 Day 4 同一提交）  
 > 当前结论：**Day 4 目标已完成并验证通过**（默认 Mock LLM；OpenAI 兼容流式客户端已实现但**未接真实 API 验证**；SSE 断连取消仅由单测覆盖，未做端到端断连测试）。Day 5 评测与真实模型验证未实现，见 [README](../README.md) §11.1。
 
+> **后续变更（2026-12-30，代码与评测提交 `79687a5`）**：本报告记录 Day 4 当时状态（默认 Mock LLM、OpenAI 兼容客户端未真实验证）。后续已用 DeepSeek `deepseek-flash` 验证非流式/SSE、usage 与引用并重跑 27/27；OpenAI 兼容 ChatClient 补充 `stream_options.include_usage=true`。真实 Rerank、完整答案质量评估等仍未完成。历史正文保留不改。
+
 ## 1. Day 4 目标与验收标准
 
 Day 4 在 Day 3 检索之上补齐“会话 + 提问 + 流式回答”，让 RAG 从“可检索”变成“可对话”：

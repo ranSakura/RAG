@@ -4,6 +4,8 @@
 > 代码版本：`0.4.0`（day4）；Day 3 与 Day 4 的代码都在提交 `3169ca5` 中，**没有单独的 Day 3 提交**  
 > 当前结论：**Day 3 目标已完成并验证通过**（默认 Mock Embedding；Rerank 关闭、未接真实服务）。Day 4 的会话 / SSE 见 [day4-report.md](day4-report.md)；Day 5 评测与真实模型验证不在本报告范围内。
 
+> **后续变更（2026-12-30，代码与评测提交 `79687a5`）**：本报告记录 Day 3 当时状态（默认 Mock Embedding、`content` 使用 cjk、未接真实 Rerank）。后续 cjk→IK 固定集 A/B 已完成（BM25 指标见 [评测报告](evaluation-report.md)），真实 BGE-M3/DeepSeek 验证完成并重跑 14/14；Rerank 仍未真实验证，完整答案质量评估未做。历史正文保留不改。
+
 ## 1. Day 3 目标与验收标准
 
 Day 3 把 Day 2 写入 Elasticsearch 的 `kb_chunks` 变成可查询的检索能力，并作为 Day 4 对话的检索底座：

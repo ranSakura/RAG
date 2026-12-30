@@ -1,8 +1,9 @@
-# 数据模型（Day 1–Day 4）
+# 数据模型（Day 1–Day 4，含真实模型接入与分词器评测）
 
-> Flyway `V1__init.sql` 一次创建 8 张业务表；`V2__ingest_publish_attempts.sql` 为 `kb_ingest_task` 增加发布补偿计数 `publish_attempts`。**Day 3–Day 4 没有新增迁移，当前仍只有 V1、V2，没有 V3**。  
-> Day 1–Day 4 实际写入 7 张表：`kb_user`、`kb_knowledge_base`、`kb_document`、`kb_ingest_task`、`kb_chunk`、`kb_chat_session`、`kb_chat_message`。`kb_retrieval_log` 仍为预留表（Day 5 评测/排障计划启用）：Day 3 已实现检索、Day 4 已实现问答，但**当前代码不写检索日志表**。  
-> 最后更新：2026-12-29（Day 4 完成；版本 0.4.0，代码提交 `3169ca5`）。
+> Flyway `V1__init.sql` 一次创建 8 张业务表；`V2__ingest_publish_attempts.sql` 为 `kb_ingest_task` 增加发布补偿计数 `publish_attempts`。**Day 3–Day 4 没有新增迁移，当前仍只有 V1、V2，没有 V3；2026-12-30 的真实模型/IK 评测也未新增数据库迁移**。  
+> Day 1–Day 4 实际写入 7 张表：`kb_user`、`kb_knowledge_base`、`kb_document`、`kb_ingest_task`、`kb_chunk`、`kb_chat_session`、`kb_chat_message`。`kb_retrieval_log` 仍为预留表（后续评测/排障计划启用）：Day 3 已实现检索、Day 4 已实现问答，但**当前代码不写检索日志表**。  
+> 2026-12-30 补充：当前 ES 映射已从 `cjk` 切换为 IK Analyzer（`ik_max_word` 索引 / `ik_smart` 检索），并以真实 SiliconFlow `BAAI/bge-m3`（1024 维）与 DeepSeek `deepseek-flash` 完成验收回归；评测资产为 `eval/analyzer/` 下的文件与结果，不写入数据库。详见 `docs/evaluation-report.md`。  
+> 最后更新：2026-12-30（真实模型接入 + cjk→IK 分词器 A/B 评测；版本 0.4.0，代码提交 `79687a5`）。
 
 ## 1. 全局约定
 
@@ -244,7 +245,7 @@ kb_user 1 ──── N kb_knowledge_base (owner_id)
 
 注意：
 - 当前 `SELECT COUNT(*) FROM kb_retrieval_log` 应为 0（没有写入路径；测试与验收也不会写它）。
-- 没有日志意味着：无法从数据库还原历史检索 query/耗时/命中数，也不能据此计算 Hit@5/Recall@5/MRR；Day 5 评测必须先补写日志或另建评测记录表。
+- 没有日志意味着：无法从数据库还原历史检索 query/耗时/命中数。2026-12-30 的 cjk→IK A/B 评测由 `scripts/eval_analyzer.py` 直接采集 API/ES 结果完成，不依赖该表；线上效果分析与长期回归仍应补写日志或评测记录。
 
 ## 4. 状态枚举与运行取值（Day 2–Day 4 实际使用）
 
@@ -291,6 +292,7 @@ PENDING ──claim──► PROCESSING ──success──► SUCCESS
 - 检索证据门槛（`grounded`）：`VECTOR` 要求最高向量分 `>= min-vector-score`（0.75）；`HYBRID` 要求 BM25 命中非空**或**最高向量分 `>= 0.75`。该门槛只用于 (a) 对话是否有证据、是否拒答；(b) 对话场景是否执行 Rerank。**公开检索 API 不会因低于 0.75 而过滤命中**（见 §5）。
 - Rerank：`app.rerank.enabled=false` 时，请求显式 `rerank=true` 返回 6003“Rerank 服务未启用”；开启时对候选调用 HTTP `/rerank`，失败/空结果返回 6003；对话只在 `grounded=true` 时 Rerank。当前未接真实 Rerank 服务验收。
 - 对话默认值：`app.chat.provider=mock`；`history-rounds=3`；`history-max-tokens=800`；`refusal-text=知识库中没有足够依据`；问题 trim 后非空且 ≤2000 字符，否则 4001；会话 `title` trim 后为空默认 `新对话`，>255 返回 4001。
+- 2026-12-30 本机 `.env` 实测使用 `EMBEDDING_PROVIDER=openai`（SiliconFlow BAAI/bge-m3，1024 维）和 `LLM_PROVIDER=openai`（DeepSeek `deepseek-flash`）；Mock 仍是代码默认值。`min-vector-score=0.75` 尚未在真实向量上校准。
 
 ## 5. 一致性与边界（Day 1–Day 4）
 
@@ -321,8 +323,8 @@ PENDING ──claim──► PROCESSING ──success──► SUCCESS
 - **ES 残留与旧版本**：虽然查询按 READY 过滤，但同一 READY 文档的旧 chunk 依赖“先删后写”清理；没有版本号/别名/快照，异常中断后可能残留旧 chunk，需后续对账。ES 索引 mapping 变更当前需要手工重建（代码只在索引不存在时创建）。
 - **`kb_retrieval_log` 未写入**：检索 query/mode/latency/hitCount 不落库；无法做基于数据库的检索审计、召回统计或评测；`rerank` 列也无实际数据。公开检索与对话内检索都未写日志。
 - **Rerank 未验证**：接口/客户端/配置已实现，但默认关闭，未连接真实 Rerank 服务验收；没有权重/阈值调参、没有 rerank 效果评测。`min-vector-score=0.75` 只是证据门槛，不是调优后的召回阈值。
-- **LLM 默认 Mock**：`app.chat.provider=mock` 时回答为固定模板（含证据时固定引用 `[1]`），只用于本地验收与单测；OpenAI-compatible 客户端已实现但未用真实 Key/真实 API 验收；没有真实模型回答质量、成本、延迟数据。Mock 的向量也不代表真实语义召回质量。
-- **无证据拒答的端到端验证使用空知识库**：Day 4 验收在空知识库上验证拒答；低分/无 BM25 的阈值分支由单测覆盖，不是真实模型效果验证。
+- **LLM 默认 Mock，但真实服务已冒烟验证**：`app.chat.provider=mock` 时回答为固定模板（含证据时固定引用 `[1]`），只用于本地验收与单测；2026-12-30 已在 DeepSeek `deepseek-flash` 和 SiliconFlow `BAAI/bge-m3` 上完成真实接口冒烟与 Day 2–4 验收回归（`.env` 显式切 `openai`）。仍缺系统化的回答质量、成本、延迟统计与完整答案质量评测；Mock 向量不代表真实语义召回质量，真实模型结果也不等同于生产评估。
+- **无证据拒答的端到端验证使用空知识库**：Day 4 验收（含 2026-12-30 真实模型回归）主要在空知识库上验证拒答；低分/无 BM25 的阈值分支由单测覆盖，不是真实模型效果验证。
 - **对话失败/取消不落库**：模型/检索失败只保留 USER，不写 ASSISTANT，不写 `FAILED`/`CANCELLED`；SSE 断开也不写 assistant、不发 error。没有失败消息查询、重试或补偿；消息没有幂等键；同一会话并发提问没有串行化/锁；ASSISTANT 保存失败不会回滚 USER。
 - **会话/消息生命周期不完整**：没有会话重命名、删除、自动标题、共享/迁移、消息删除；删除知识库不级联清理会话/消息（可能留下孤儿会话，所有者的旧消息仍可读，但知识库入口 4040）。没有按用户/知识库清理测试数据或归档的任务。
 - **知识库删除仍只检查未删除文档**：删除后可能残留会话/消息、`kb_retrieval_log`（目前为空）、旧 ES 数据（ES 按文档删除在文档删除时处理；知识库删除本身不扫 ES；由于删除 KB 前必须先删光文档，正常路径下 ES 已清）。
@@ -343,8 +345,8 @@ MySQL 仍是元数据、权限、READY 状态与“最终文档内容”的源�
 - 初始化：`EsIndexInitializer` 在应用启动时确保索引存在；ES 暂不可用**不阻塞启动**，仅记录 warn；`indexChunks` 每次写入前再次 `ensureIndex()`（双重检查 + synchronized，幂等创建）。**检索查询本身不创建索引**。
 - mapping（`dynamic=false`）：
   - `chunkId` long（MySQL `kb_chunk.id`）、`kbId` long、`documentId` long、`chunkIndex` integer；
-  - `documentName` text（分词器 `cjk`）；
-  - `content` text（分词器 `cjk`）；
+  - `documentName` text（分词器 IK：`ik_max_word` 索引 / `ik_smart` 检索）；
+  - `content` text（分词器 IK：`ik_max_word` 索引 / `ik_smart` 检索）；
   - `contentEmbedding` dense_vector（dims = `EMBEDDING_DIM` 默认 1024，index=true，similarity=cosine）；
   - `sectionPath` keyword、`pageNo` integer、`tokenCount` integer；
 - `_id`：`documentId:chunkIndex`；`indexChunks` 使用 bulk API（`refresh=true`）并以 **UTF-8 字节**发送请求体；`errors=true` 时记录前 3 条 `_id/type/reason` 并抛 `DOCUMENT_PROCESS_FAILED`；写入前由 `IngestProcessor` 按 documentId 删除旧数据（先删后写）。
@@ -363,7 +365,7 @@ MySQL 仍是元数据、权限、READY 状态与“最终文档内容”的源�
 4. 生成 query 向量（`EmbeddingService.embedAll(List.of(query))`）；嵌入失败 6003。
 5. 召回（`candidateSize = max(topK, candidate-size)`，默认 20）：
    - `VECTOR`：kNN，字段 `contentEmbedding`，`k=candidateSize`，`num_candidates=min(10000, max(100, candidateSize*5))`（candidateSize=20 时为 100）；按 score 降序作为候选，不按 `min-vector-score` 过滤命中；
-   - `HYBRID`：BM25（`match` 仅作用于 `content`，`cjk` 分词）+ kNN；两路各自取 `candidateSize`；应用层 RRF 融合（`1/(60+rank)` 累加，同一 `_id` 合并，取前 `candidateSize`）。
+   - `HYBRID`：BM25（`match` 仅作用于 `content`，IK Analyzer `ik_max_word` 索引 / `ik_smart` 检索；2026-12-30 前为 cjk 基线）+ kNN；两路各自取 `candidateSize`；应用层 RRF 融合（`1/(60+rank)` 累加，同一 `_id` 合并，取前 `candidateSize`）。
    - 两路查询都在 ES 侧用 `bool.filter` 下推：`term kbId` + `terms documentId`（READY id 集合），并只取 `_source` 中 `chunkId/kbId/documentId/chunkIndex/documentName/content/sectionPath/pageNo/tokenCount`。
 6. 证据判定：`topVectorScore` 为 kNN 命中的最高分；`grounded = !candidates.isEmpty() && (VECTOR ? topVectorScore >= 0.75 : !bm25Hits.isEmpty() || topVectorScore >= 0.75)`。
 7. Rerank（可选）：`rerank && !candidates.isEmpty() && (!forChat || grounded)` 时调用 `RerankClient`（HTTP `POST /rerank`，发送 `model/query/documents/top_n`）；结果按分数降序、按返回 index 回填原命中，非法/重复 index 跳过；失败/空结果返回 6003。公开检索在 `rerank=true` 且服务开启、候选非空时，即使 `grounded=false` 也会执行 Rerank；对话只在 `grounded=true` 时执行。
@@ -371,7 +373,7 @@ MySQL 仍是元数据、权限、READY 状态与“最终文档内容”的源�
 
 边界：
 - 公开检索接口的 `hits` **不做 `min-vector-score` 过滤**；`grounded` 只供对话拒答与对话 Rerank 使用，检索响应本身没有 `grounded` 字段。
-- `min-vector-score=0.75` 只在 `grounded` 判定里用；默认 Mock 嵌入下该阈值没有“语义相关性”含义，真实模型下也未调参/评测。
+- `min-vector-score=0.75` 只在 `grounded` 判定里用；默认 Mock 嵌入下该阈值没有“语义相关性”含义，2026-12-30 使用真实 BGE-M3 后也仍未做阈值校准/系统评测。
 - 没有检索日志落库（§3.8）、没有检索结果缓存、没有查询改写、没有高亮、没有多索引/别名/重建、没有学习排序或权重调参（RRF 只用固定 `rrf-k=60`）。
 - 检索失败：ES 查询错误/连接失败/响应解析失败 → 6004（`RETRIEVAL_ERROR`）；查询向量生成/Rerank 失败 → 6003（`MODEL_PROVIDER_ERROR`）。对话中这些错误发生在 USER 已写入之后，只保留 USER。
 
@@ -450,7 +452,7 @@ SELECT COUNT(*) AS retrieval_logs FROM kb_retrieval_log;
 - **会话与消息生命周期**：删除知识库时是否级联删除/归档会话与消息；重命名/删除会话；会话标题自动生成；消息删除/内容审核；这些都会引出新的迁移或至少服务层清理任务。
 - **索引补强**：`PROCESSING` 卡住扫描目前没有 `(status, started_at)` 索引；数据量增大后可加。按 `kb_id` 列表/检索已有 `(kb_id, status)` 可用。
 - **文档去重**：若需按内容去重，可考虑 `(kb_id, file_sha256)` 唯一约束，但需先明确“同内容多文档”的业务规则。
-- **ES 索引治理**：mapping/别名/重建策略需要正式化（当前只有“索引不存在时创建”，没有 alias/版本化/回滚）；若后续修改 `cjk` 分词或向量维度，需新建索引并重建。
+- **ES 索引治理**：mapping/别名/重建策略需要正式化（当前只有“索引不存在时创建”，没有 alias/版本化/回滚）；`cjk`→IK 已手工切换并重建索引，后续修改分词或向量维度仍需重建。
 - **数据清理**：孤儿文件、历史 FAILED 任务、逻辑删除文档、测试会话/消息、检索日志（启用后）的归档/清理尚未实现。
 - **Redis**：目前未被业务使用；后续如用于会话缓存/限流，需要单独评估一致性与失效策略。
 
@@ -458,7 +460,8 @@ SELECT COUNT(*) AS retrieval_logs FROM kb_retrieval_log;
 
 - [架构说明](architecture.md)：模块、流程与设计取舍
 - [API 文档](api.md)：字段在接口中的呈现、重索引/删除行为与校验
+- [评测报告](evaluation-report.md)：真实模型验证与 cjk→IK 分词器 A/B 的方法、数据与限制
 - [简历项目素材](resume-project.md)：Day 1–Day 4 可写/不可写边界与面试素材
 - [Day 1 验收报告](day1-report.md)：Day 1 数据库验收证据与历史说明
 - [Day 2 验收报告](day2-report.md)：Day 2 入库、恢复与查询验收证据
-- 自动验收脚本：[day3-acceptance-test.py](../scripts/day3-acceptance-test.py)、[day4-acceptance-test.py](../scripts/day4-acceptance-test.py)
+- 自动验收脚本：[day3-acceptance-test.py](../scripts/day3-acceptance-test.py)、[day4-acceptance-test.py](../scripts/day4-acceptance-test.py)、[eval_analyzer.py](../scripts/eval_analyzer.py)

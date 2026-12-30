@@ -1,9 +1,9 @@
-# 后端基础与项目回扣（RAG 知识库 · Day 1–Day 4）
+# 后端基础与项目回扣（RAG 知识库 · Day 1–Day 4 基线 + 2026-12-30 更新）
 
 > 这份文档回答两个问题：**这些后端基础是什么、为什么重要**，以及**它们在本项目里具体落在哪一行行为上**。  
-> 当前项目完成 Day 1～Day 4（`0.4.0 / day4`，代码提交 `3169ca5`）：Day 1 工程底座/认证/知识库/上传；Day 2 异步入库（解析/切块/Embedding/ES 写入/状态机/恢复/重索引/删除）；Day 3 混合检索（BM25 + kNN + RRF、可选 Rerank 接口、权限与 READY 过滤、grounding）；Day 4 对话（会话/消息、Prompt/历史、Mock 与 OpenAI 兼容 ChatClient、引用过滤、无证据拒答、默认 SSE、断连取消）。**Day 5 评测、Day 6 加固、Day 7 文档仍是规划**；真实 Embedding/LLM/Rerank 均未用真实 Key 联调，默认走 Mock。  
-> 验收口径：`mvnw test` **86 个测试全过（19 个测试类）** = Day 1/2 的 46 + Day 3 的 14 + Day 4 的 26；Day 2 验收脚本 35 项通过 / 0 失败、Day 3 验收 14/14、Day 4 验收 27/27；Day 1 验收脚本 HTTP-only 24 项通过，完整模式 DB/文件检查受本机 Docker named pipe 权限限制；历史 [Day 1 验收报告](day1-report.md) 的 26 项保留为历史记录，不作为当前全量数字。  
-> 配套：[README](../README.md)、[架构说明](architecture.md)、[接口文档](api.md)、[数据模型](data-model.md)、[Day 1 验收报告](day1-report.md)、[Day 2 验收报告](day2-report.md)、[学习手册](learning-guide.md)、[简历素材](resume-project.md)。
+> 配套：[README](../README.md)、[架构说明](architecture.md)、[接口文档](api.md)、[数据模型](data-model.md)、[Day 1 验收报告](day1-report.md)、[Day 2 验收报告](day2-report.md)、[Day 3 验收报告](day3-report.md)、[Day 4 验收报告](day4-report.md)、[评测报告](evaluation-report.md)、[学习手册](learning-guide.md)、[简历素材](resume-project.md)。  
+> **基线口径（历史）**：正文按 Day 1–4 的 `0.4.0 / day4` 阶段撰写（代码提交 `3169ca5`，Day 2 `15ea9bb`，Day 1 `6bbf720`），单测 86 个/19 个测试类，默认 Mock Embedding 与 Mock ChatClient，Rerank 关闭，ES 使用 cjk analyzer；正文中“Mock 默认 / 未真实验证 / 未做评测 / Day 5+ 规划”等是该基线当时状态。  
+> **当前更新（2026-12-30，代码与评测提交 `79687a5`）**：真实 Embedding（SiliconFlow `BAAI/bge-m3`，1024 维）与真实 LLM（DeepSeek `deepseek-flash`）已验证，Day 2 35/35、Day 3 14/14、Day 4 27/27 验收在真实模型下回归通过；OpenAI 兼容 ChatClient 补充 `stream_options.include_usage=true`。ES `content`/`documentName` 从 cjk 切为 IK 8.11.4（`ik_max_word` 索引、`ik_smart` 查询）；cjk→IK 固定集（20 文档 × 30 问题）BM25 Hit@5 0.966667→1.0、Recall@5 0.95→1.0、MRR 0.95→0.983333，API HYBRID/VECTOR 已饱和。当前单测 **88 个 / 21 个测试类**（新增 `EsChunkIndexerMappingTest`、`OpenAiCompatibleChatClientTest`）；Day 1 验收 HTTP-only 24 项通过（完整模式受 Docker named pipe 限制），历史 Day 1 的 26 项保留为历史记录。Rerank、完整答案质量评估与 `kb_retrieval_log` 仍未完成，详见 [评测报告](evaluation-report.md)。
 
 ## 1. 先看一张后端地图
 
@@ -388,7 +388,7 @@ Day 2 的传播方式：
 
 ## 10. 测试：单元、集成、验收
 
-### 10.1 单元测试（19 个测试类、86 个用例）
+### 10.1 单元测试（基线 19 类/86 个；当前 21 类/88 个）
 
 | 类别 | 测试类 | 数量 | 覆盖重点 |
 |---|---|---:|---|
@@ -554,7 +554,9 @@ Day 2 的传播方式：
 - **失败、断连与落库**：`ChatStreamSinkException`（发送失败/序列化失败）→ 取消流并结束，不再写 ASSISTANT；LLM 失败（`ModelProviderException`）→ 流内 `error{6003, "模型服务调用失败"}`，不写 ASSISTANT、不 touch；其他异常 → `error{5000, "系统异常，请稍后重试"}`；`BizException` → 用其 code/message 发 `error`。**客户端断开**：`onCompletion/onTimeout/onError` 触发 `AtomicChatStreamControl.cancel`，上游流被取消，已产生但未完成的回答不落库、不 touch；**USER 消息保留**。非流式失败同理：USER 已保存，ASSISTANT 不保存，返回 6003/5000。中途失败的流式回答可能已向客户端发送部分 `delta`，客户端不能把它当完整回答。
 - **测试与边界**：5 个测试类 26 用例 + Day 4 验收 27 项，均基于 Mock；**未验证**真实 LLM、真实 HTTP 上游上的取消行为、并发/限流/幂等/重试、SSE 断线续传、回答质量与引用准确率（需 Day 5 评测）。没有 session 删除、标题修改、消息编辑/删除、多轮摘要、工具调用；`4290` 仅预留、Redis 未使用、`kb_retrieval_log` 未写入。
 
-## 12. Day 5+ 规划（尚未实现）
+## 12. Day 5+ 规划（原计划；2026-12-30 已部分推进）
+
+> **2026-12-30 进展**：真实 Embedding/LLM 验证与 cjk→IK 固定集 A/B 已完成（见 [评测报告](evaluation-report.md)）；完整答案质量评测、Rerank 真实联调、`kb_retrieval_log` 落库、加固与 CI 仍未做。
 
 ### 12.1 评测与质量度量（Day 5）
 

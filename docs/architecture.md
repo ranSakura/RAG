@@ -1,9 +1,9 @@
-# 架构与设计说明（Day 1–Day 4）
+# 架构与设计说明（Day 1–Day 4，含真实模型接入与分词器评测）
 
-> 文档版本：0.4.0（Day 4 完成态）
-> 代码提交：`3169ca5`（`feat(rag): complete Day 3 retrieval and Day 4 chat`）
-> 适用代码：`RAG` 仓库当前 `main`；与源码、`docs/day1-report.md`–`docs/day4-report.md` 交叉核对
-> 说明：本文只描述**已落地并验证**的实现；Day 5 的评估、真实模型验证与后续演进单独列出，不混入现状。
+> 文档版本：0.4.0（2026-12-30 更新：真实模型接入 + cjk→IK 分词器 A/B）
+> 代码提交：`79687a5`（`feat(rag): wire real model providers and evaluate IK analyzer`）；Day 3/Day 4 功能提交为 `3169ca5`
+> 适用代码：`RAG` 仓库当前 `main`；与源码、`docs/day1-report.md`–`docs/day4-report.md`、`docs/evaluation-report.md` 交叉核对
+> 说明：本文描述**已落地并验证**的实现；未验证项与后续演进明确列在边界/计划章节，不把规划写成现状。
 
 ## 1. 文档目的与范围
 
@@ -14,14 +14,14 @@
 3. 入库、检索、对话三条主链路的数据流与事务/一致性边界；
 4. 关键设计为什么这么做、代价是什么、当前**没有**做什么。
 
-当前基线（2026-12-29）：
+当前基线（2026-12-30）：
 
-- 版本 `0.4.0`，代码提交 `3169ca5`；Day 1–Day 4 功能均已落地。
+- 版本 `0.4.0`，当前代码提交 `79687a5`；Day 1–Day 4 功能、真实模型接入与 cjk→IK 分词器评测均已落地。
 - 19 个业务接口：认证 3、知识库 5、文档 6、检索 1、对话会话/消息 4。
-- 86 个 JUnit 单元测试通过（19 个测试类）；验收脚本结果：Day 1 HTTP 24/24（脚本共 26 项，2 项 DB/文件检查受沙箱 Docker CLI 限制未执行）、Day 2 35/35、Day 3 14/14、Day 4 27/27。
-- 默认使用 Mock Embedding 与 Mock LLM，Rerank 关闭；不依赖任何外部模型服务即可跑通全链路。
+- 88 个 JUnit 单元测试通过（21 个测试类）；验收脚本结果：Day 1 HTTP 24/24（脚本共 26 项，2 项 DB/文件检查受沙箱 Docker CLI 限制未执行）、Day 2 35/35、Day 3 14/14、Day 4 27/27（Day 2–4 已用真实模型配置复跑）。
+- 默认配置仍使用 Mock Embedding 与 Mock LLM、Rerank 关闭，不依赖外部模型即可跑通全链路；本次在本机 `.env` 中用 SiliconFlow `BAAI/bge-m3`（1024 维）与 DeepSeek `deepseek-flash` 完成真实验收/冒烟验证，并完成 cjk→IK 分词器 A/B 评测。
 
-不在本文范围：Day 5+ 的评估体系、真实 LLM / Embedding / Rerank 服务验证、生产部署与运维方案。
+不在本文范围：完整答案质量评测、真实 Rerank 服务验证、生产部署与运维方案。
 
 ## 2. 目标架构与当前边界
 
@@ -60,7 +60,7 @@
                   └─────────────────────┘
 
    目标态还包括（当前未实现或未启用）：Redis（缓存/限流/会话）、检索日志 kb_retrieval_log、
-   评估集与指标报告、真实 Rerank / 真实 LLM 验证、多消费者与管理端。
+   完整答案质量评估（引用/拒答等指标）、真实 Rerank 服务、多消费者与管理端。
 ```
 
 ### 2.2 当前边界
@@ -71,13 +71,13 @@
 | MySQL 8 | 用户、知识库、文档、入库任务、chunk、会话、消息 | Flyway V1 + V2，共 8 张业务表；无 V3 |
 | 本地文件存储 | 上传原文件落盘 | `APP_STORAGE_DIR`（默认 `./data/files`），单机本地盘 |
 | RabbitMQ | 异步入库任务队列 + 失败/超时重发 | 单队列、单消费者；AUTO ACK；配置了 DLX/DLQ（`rag.ingest.dlx.exchange` / `rag.ingest.dlq`），但仅承接监听器/消息转换级异常，无自动重放；业务失败在消费端捕获并落 `FAILED` |
-| Elasticsearch | `kb_chunks` 索引：文本 BM25 + 1024 维 dense_vector kNN | 单索引、`cjk` 分析器；索引缺失时启动只告警、首次写入/检索再建 |
-| Embedding | 入库与查询向量化 | 默认 Mock（确定性 1024 维）；OpenAI 兼容客户端已实现但**未对真实服务验证** |
-| LLM | 对话回答 | 默认 Mock 流式；OpenAI 兼容流式客户端已实现但**未对真实服务验证** |
+| Elasticsearch | `kb_chunks` 索引：文本 BM25 + 1024 维 dense_vector kNN | 单索引、IK Analyzer（`ik_max_word` 索引 / `ik_smart` 检索；2026-12-30 由 cjk 基线切换）；索引缺失时启动只告警、首次写入/检索再建 |
+| Embedding | 入库与查询向量化 | 默认 Mock（确定性 1024 维）；OpenAI 兼容客户端已在 SiliconFlow `BAAI/bge-m3`（1024 维）上完成真实接口冒烟与验收回归；默认不依赖外部服务 |
+| LLM | 对话回答 | 默认 Mock 流式；OpenAI 兼容流式客户端在 DeepSeek `deepseek-flash` 上完成真实接口冒烟与验收回归（流式 SSE + usage）；默认不依赖外部服务 |
 | Rerank | 检索结果重排 | 默认关闭；HTTP `/rerank` 客户端已实现但**未对真实服务验证**；关闭时显式 `rerank=true` 返回 `6003` |
 | Redis | 已编排容器 | **未使用**，不是运行必需依赖 |
 | `kb_retrieval_log` | 预留检索记录表 | **未写入**；检索当前不落日志 |
-| 评估 / 指标 | Day 5 计划 | 未实现：无评估集、指标、评估脚本、评估报告 |
+| 评估 / 指标 | 分词器 A/B 评测 | 已实现 `eval_analyzer.py` 与 20 docs×30 queries 的 cjk/IK 对比（见 `docs/evaluation-report.md`）；完整答案/引用/拒答质量评估与 `kb_retrieval_log` 仍未实现 |
 | Knife4j / OpenAPI | `/doc.html`、`/v3/api-docs` | 已启用；仅本地开发便利，未做生产安全收敛 |
 
 ### 2.3 启动与初始化顺序
@@ -90,7 +90,7 @@
 6. `IngestRecoveryScheduler` 在 `app.ingest.recovery-interval-ms`（默认 60s，首次延迟同值）后开始扫描过期 `PENDING` / `PROCESSING` 任务。
 7. 端口默认 `8080`；健康检查 `/actuator/health`；接口文档 `/doc.html`。
 
-> 本地验收环境使用 `MYSQL_PORT=3307`、`ES_PORT=9201`、`RABBITMQ_PORT=5673` 等非默认端口（见 `.env`）；Redis 容器即使启动也不参与业务。
+> 本地验收环境使用 `MYSQL_PORT=3307`、`ES_URL=http://127.0.0.1:9200`、`RABBITMQ_PORT=5672`（管理台 `15673`）等本地配置（见 `.env`）；Redis 容器即使启动也不参与业务。
 
 ## 3. 版本与里程碑
 
@@ -100,8 +100,9 @@
 | Day 2 | 0.2.0 | `15ea9bb` | 异步入库（AUTO ACK + DLX/DLQ、发布确认、CAS 幂等、失败补偿、恢复调度）、Tika 解析、切块、Embedding Mock/OpenAI、ES 索引器、文档重试/重建/删除 | 35/35 |
 | Day 3 | 0.3.0（未单独打 tag，合并于 `3169ca5`） | `3169ca5` | 检索 API（BM25 + kNN + RRF）、VECTOR 阈值、可选 HTTP Rerank、检索权限与错误码、ES 索引启动初始化 | 14/14 |
 | Day 4 | 0.4.0 | `3169ca5` | 会话/消息 API、SSE 流式对话、历史窗口、引用解析与校验、无依据拒答、Mock 与 OpenAI 兼容流式客户端、会话权限 | 27/27 |
+| 真实模型与分词器评测 | 0.4.0（2026-12-30） | `79687a5` | 真实 SiliconFlow BAAI/bge-m3 + DeepSeek deepseek-flash 验证；`stream_options.include_usage`；IK 8.11.4 + cjk→IK 分词器 A/B 评测 | 88 tests/21 classes；Day 2 35/35、Day 3 14/14、Day 4 27/27 真实模型回归；详见 `docs/evaluation-report.md` |
 
-> Day 3 与 Day 4 在同一提交 `3169ca5` 中完成；文档更新在后续提交。验证记录见 `docs/day3-report.md`、`docs/day4-report.md` 与 README 第 9 节。
+> Day 3 与 Day 4 在同一提交 `3169ca5` 中完成；真实模型接入与分词器评测更新提交为 `79687a5`。验证记录见 `docs/day3-report.md`、`docs/day4-report.md`、`docs/evaluation-report.md` 与 README 第 9 节。
 
 ## 4. 模块地图
 
@@ -120,7 +121,7 @@
 | `retrieval` | `RetrievalController`、`RetrievalService`、`RrfFusion`、`HttpRerankClient`、`RerankClient` | 检索参数校验与权限、向量化查询、BM25 + kNN 召回、应用层 RRF（k=60）、VECTOR 阈值判定、可选 Rerank、结果组装与错误码映射 |
 | `chat` | `ChatController`、`ChatService`、`ChatSessionService`、`ChatPromptBuilder`、`CitationParser`、`MockChatClient`、`OpenAiCompatibleChatClient`、`SseChatStreamSink`、`AtomicChatStreamControl` | 会话与消息、历史窗口、检索与拒答、Prompt 构造、流式/同步输出、引用解析、消息持久化、SSE 生命周期与客户端断开取消 |
 
-测试包（`src/test/java`）：19 个纯单元测试类（Mockito，无 Spring 上下文、无真实 MySQL/ES/MQ/Rabbit），对应 `auth`、`kb`、`document`、`ingest`、`embedding`、`retrieval`、`chat`；其中检索 3 个类 14 个测试（`RetrievalServiceTest`、`RrfFusionTest`、`EsRetrievalQueryBuilderTest`），对话 5 个类 26 个测试。详见第 8 节。
+测试包（`src/test/java`）：21 个纯单元测试类（Mockito，无 Spring 上下文、无真实 MySQL/ES/MQ/Rabbit），对应 `auth`、`kb`、`document`、`ingest`、`embedding`、`retrieval`、`chat`；其中检索 4 个类 15 个测试（含 `EsChunkIndexerMappingTest`），对话 6 个类 27 个测试（含 `OpenAiCompatibleChatClientTest`）。详见第 8 节。
 
 ## 5. 数据模型与存储
 
@@ -149,8 +150,8 @@
 | `kbId` | `long` | 知识库 ID，检索过滤 |
 | `documentId` | `long` | 文档 ID，检索过滤与按文档删除 |
 | `chunkIndex` | `integer` | 文档内分片序号（0 起） |
-| `documentName` | `text` + `cjk` | 文件名，`_source` 返回；当前 BM25 查询只匹配 `content`，该字段不参与打分 |
-| `content` | `text` + `cjk` | 分片正文，参与 BM25 |
+| `documentName` | `text` + IK（`ik_max_word` 索引 / `ik_smart` 检索） | 文件名，`_source` 返回；当前 BM25 查询只匹配 `content`，该字段不参与打分 |
+| `content` | `text` + IK（`ik_max_word` 索引 / `ik_smart` 检索） | 分片正文，参与 BM25 |
 | `contentEmbedding` | `dense_vector`（`dims=EMBEDDING_DIM`，默认 1024；`index=true`；`similarity=cosine`） | 问题与分片向量的 kNN 相似度 |
 | `sectionPath` | `keyword` | 标题路径（如 `# 标题 > ## 小节`），返回展示 |
 | `pageNo` | `integer` | PDF 页码；其他类型为空 |
@@ -241,7 +242,7 @@
 3. 取 `READY` 文档 ID 集合：按 `kbId` 查询 `kb_document where status='READY'`；为空时**不调用 Embedding**，返回空 `hits`（`mode` 原样、`latencyMs` 为实际耗时），这是 `grounded=false` 的来源之一。
 4. 查询向量化：`EmbeddingService.embedAll(List.of(query))`；失败（重试后）→ `6003`（`MODEL_PROVIDER_ERROR`，非入库链路的 `6002`）。
 5. 召回：`EsRetrievalQueryBuilder` 构造两类查询并交给 `EsChunkSearcher`：
-   - BM25：`match content`（`cjk` 分析器）+ `term kbId` + `terms documentId`（READY 集合）；
+   - BM25：`match content`（IK Analyzer：`ik_max_word` 索引、`ik_smart` 检索；2026-12-30 前为 cjk 基线）+ `term kbId` + `terms documentId`（READY 集合）；
    - kNN：`contentEmbedding` 的 `knn` 查询，`k = candidateSize`、`num_candidates = min(10000, max(100, candidateSize*5))`，同样带 `kbId`/`documentId` 过滤；
    - 两路候选数 `candidateSize = max(topK, 20)`（`RETRIEVAL_CANDIDATE_SIZE` 默认 20），即默认各取 20。
 6. 融合：`RrfFusion` 在应用层做 RRF：`score = Σ 1/(k + rank)`，`k=60`（`RETRIEVAL_RRF_K`）；按名次而非原始分融合，每路内部按 `_id` 去重（同一 `_id` 只占一个名次），跨路以同一 `_id` 合并分数；按 `score` 降序取 `candidateSize` 条。同分时依赖 `List.sort` 稳定性，保持合并插入顺序（向量命中在前、仅 BM25 命中在后），没有额外的 `chunkId` 排序键。
@@ -289,7 +290,7 @@
 
 **历史与上下文边界**：查询按 `status='SUCCESS'` 取最近 `rounds*2+4` 条 `USER`/`ASSISTANT` 消息；`ChatPromptBuilder` 只把完整 `USER→ASSISTANT` 配对为历史轮次，未配对消息（如失败轮次残留的 `USER`）被忽略；拒答消息 `tokens=0` 但 `status=SUCCESS`，会作为有效回答参与后续历史；历史不含 `citations` 原文与检索资料正文；3 轮 / 800 token 为估算值（`TokenEstimator`），不是精确 tokenizer，超出时丢弃最旧完整轮。
 
-**模型客户端**：`MockChatClient` 确定性生成：有来源时返回带 `[1]` 的固定回答，无来源时返回拒答文案；支持分片延迟、`mockFailureCount` 前 N 次调用模拟失败、取消；**对话链路没有自动重试**。`OpenAiCompatibleChatClient` 调用 `{baseUrl}/chat/completions` 流式 SSE（`stream=true`），解析 `data:` 增量与 `[DONE]`，支持连接/读取超时、流超时与取消；错误带 retryable 标记，但 `ChatService` 当前不据此自动重试，**未对真实 OpenAI 兼容服务验证**。默认 `LLM_PROVIDER=mock`；`provider` 不是 `mock`/`openai` 时在调用前抛 `6003 不支持的对话 provider`。
+**模型客户端**：`MockChatClient` 确定性生成：有来源时返回带 `[1]` 的固定回答，无来源时返回拒答文案；支持分片延迟、`mockFailureCount` 前 N 次调用模拟失败、取消；**对话链路没有自动重试**。`OpenAiCompatibleChatClient` 调用 `{baseUrl}/chat/completions` 流式 SSE（`stream=true`，并发送 `stream_options.include_usage=true`），解析 `data:` 增量、`[DONE]` 与 usage chunk，支持连接/读取超时、流超时与取消；错误带 retryable 标记，但 `ChatService` 当前不据此自动重试；已在 DeepSeek `deepseek-flash` 上做过真实接口冒烟与 Day 4 验收回归，其他 OpenAI 兼容服务的流式格式/错误体仍可能不同。默认 `LLM_PROVIDER=mock`；`provider` 不是 `mock`/`openai` 时在调用前抛 `6003 不支持的对话 provider`。
 
 ### 6.9 错误处理与追踪
 
@@ -317,6 +318,7 @@
 | 入库同步 vs 异步 | RabbitMQ + DB 任务表；上传只落库+发消息 | 解析/向量化耗时且易失败，异步解耦并支持状态查询/重试 | 最终一致；需要恢复调度；单消费者串行，吞吐有限 |
 | 任务可靠性 | 数据库状态 CAS + 恢复扫描 + RabbitMQ AUTO ACK + 发布确认 + DLX/DLQ | 不引入额外调度框架；重复消息可幂等；监听/反序列化层异常有 DLQ 兜底 | 正常入库失败在消费端捕获并 `markFailed`，不进 DLQ 也不自动重试；DLQ 无重放/监控/管理；超时后重置会重复处理；`publish_attempts` 与 `attempt` 独立计数 |
 | 向量存储 | MySQL 存 chunk 元数据/文本，ES 单索引存文本+向量 | 不引入独立向量库，部署简单；BM25/kNN 同一过滤条件 | ES 映射固定维度；需保证 MySQL 与 ES 一致（当前靠流水线顺序 + 清理） |
+| 中文分词 | 2026-12-30 将 cjk 切换为 IK 8.11.4（`ik_max_word` 索引 / `ik_smart` 检索） | 中文词语级切分，可配词典；以 cjk 为基线做 A/B | 需版本匹配插件，映射不可热改，必须重建索引并重灌；当前仅在 20 docs×30 queries 合成集上验证 BM25 提升，API HYBRID/VECTOR 已饱和，不能证明 RRF 改善 |
 | 混合检索融合 | 应用层 RRF（k=60），不依赖 ES 原生 RRF | 实现透明、可单测、易调参 | 两次查询+应用合并；仅支持 `VECTOR` / `HYBRID` 两种模式，无纯 BM25 模式；无 rerank 时排序质量有限 |
 | VECTOR 阈值 | `(1+cosine)/2 ≥ 0.75`，仅用于 `grounded` 判定（不剔除 HTTP 检索命中）与对话是否 rerank | 防止低相似度也被当作依据 | 阈值经验值；Mock 向量下语义相关性有限；HYBRID 下 BM25 命中即认为有依据；HTTP `VECTOR` 低于阈值仍返回命中 |
 | 无依据拒答 | 检索 `grounded=false` 时不调 LLM，固定文案、usage 0、model null | 避免幻觉；节省成本；可验收 | 措辞固定不可配置扩展（可配 `CHAT_REFUSAL_TEXT`）；检索召回不足时直接拒答 |
@@ -326,7 +328,7 @@
 | 历史窗口 | 3 轮 / 800 token 估算，丢最旧完整轮 | 控制上下文与成本 | 非精确 tokenizer；长回答可能整轮被丢弃；不含更早摘要 |
 | 错误码 | HTTP 200 + 业务 `code`；`4040`/`4030` 区分不存在/无权；`6002`/`6003`/`6004` 区分入库/模型/检索 | 前端按 `code` 处理；便于验收脚本断言 | 不遵循 REST HTTP 状态语义；SSE 同步/异步错误形态不同；`6003` 在检索与对话中复用，需看接口上下文 |
 | 权限默认 | 知识库创建默认 `PRIVATE`；读/检索与写操作区分 | 默认最小可见；写操作严格限所有者 | 详情/文档读取私有库非所有者按 `4040` 防枚举，但检索/会话入口对私有库非所有者返回 `4030`、写公开库非所有者返回 `4030`，对已登录用户仍可推断资源存在；修改/删除仅所有者（PUBLIC 亦然） |
-| Mock 优先 | Embedding/LLM 默认 Mock；Rerank 默认关闭 | 无外部密钥也能跑通全链路和验收 | 真实服务未验证；Mock 向量/回答不代表真实效果；切换 `openai` 需外部配置 |
+| Mock 与真实服务 | Embedding/LLM 默认 Mock；Rerank 默认关闭；2026-12-30 用 `.env` 的真实 SiliconFlow BAAI/bge-m3 与 DeepSeek deepseek-flash 完成验证 | 无外部密钥仍能跑通全链路与验收；真实服务验证用于核对协议与引用链路 | 真实服务只属轻量冒烟 + 真实验收回归，非规模化评估；Rerank 仍未验证；Mock 不代表真实效果 |
 | 配置加载 | `application.yml` + `.env` 可选导入 + 环境变量 | 本地简单；容器可覆盖 | 无集中校验；OpenAI/Rerank 缺配置在调用时才失败（`6003`）；`JWT_SECRET` 占位值有安全风险 |
 | 数据库迁移 | Flyway V1/V2；`kb_retrieval_log` 预留但不写；无 V3 | 先保证主链路可验收 | 检索日志/评估所需数据缺失；后续加表需 V3 并兼容已有数据 |
 | 文档去重 | 不做内容去重，重复上传各自入库 | 降低首版复杂度、避免去重语义歧义 | 存储与索引冗余；重复文件产生多份命中（RRF 按 `chunkId` 去重，不能跨文档去重） |
@@ -334,7 +336,7 @@
 
 ## 8. 测试与验证矩阵
 
-### 8.1 单元测试（86 个，19 个类，Mockito 纯单元）
+### 8.1 单元测试（88 个，21 个类，Mockito 纯单元）
 
 | 领域 | 测试类 | 数量 | 覆盖重点 |
 | --- | --- | --- | --- |
@@ -342,8 +344,8 @@
 | 知识库 | `KnowledgeBaseServiceTest` | 6 | 创建默认 PRIVATE、列表/详情、更新/删除权限、4040/4030 |
 | 文档/解析/存储 | `DocumentServiceTest`、`LocalFileStorageTest`、`DocumentParserTest`、`TextChunkerTest` | 7 + 3 + 4 + 4 = 18 | 上传校验/落盘/任务创建、重试/重建/删除、Markdown BOM/标题、PDF 逐页、切块重叠与标题路径 |
 | 入库/向量 | `EmbeddingServiceTest`、`IngestProcessorTest`、`IngestRecoverySchedulerTest` | 3 + 3 + 4 = 10 | Mock/OpenAI 向量、批次与重试、认领幂等、失败清理、PENDING 重发、PROCESSING 超时重置/达上限失败 |
-| 检索 | `RetrievalServiceTest`、`RrfFusionTest`、`EsRetrievalQueryBuilderTest` | 9 + 3 + 2 = 14 | 向量命中/模式切换、RRF 融合与去重、BM25 空+向量低阈值→无依据、私有权限 4030、无 READY 不向量化、rerank 启用/关闭 6003、Embedding 失败 6003、查询构造过滤 |
-| 对话 | `ChatServiceTest`、`ChatSessionServiceTest`、`ChatPromptBuilderTest`、`CitationParserTest`、`MockChatClientTest` | 9 + 7 + 4 + 2 + 4 = 26 | 检索+历史+引用+持久化、无依据拒答、失败只留 USER、topK/provider 校验、SSE 事件序列、Llm 失败 error 事件、断开取消不报错；会话标题/分页/引用反序列化/越权；历史轮数与 token 预算；引用过滤保序；Mock 流式/拒答/失败/取消 |
+| 检索/索引 | `RetrievalServiceTest`、`RrfFusionTest`、`EsRetrievalQueryBuilderTest`、`EsChunkIndexerMappingTest` | 9 + 3 + 2 + 1 = 15 | 向量命中/模式切换、RRF 融合与去重、BM25 空+向量低阈值→无依据、私有权限 4030、无 READY 不向量化、rerank 启用/关闭 6003、Embedding 失败 6003、查询构造过滤；IK 映射 analyzer/search_analyzer |
+| 对话 | `ChatServiceTest`、`ChatSessionServiceTest`、`ChatPromptBuilderTest`、`CitationParserTest`、`MockChatClientTest`、`OpenAiCompatibleChatClientTest` | 9 + 7 + 4 + 2 + 4 + 1 = 27 | 检索+历史+引用+持久化、无依据拒答、失败只留 USER、topK/provider 校验、SSE 事件序列、Llm 失败 error 事件、断开取消不报错；会话标题/分页/引用反序列化/越权；历史轮数与 token 预算；引用过滤保序；Mock 流式/拒答/失败/取消；OpenAI 流式请求含 `stream_options.include_usage` 且解析 usage chunk |
 
 > 全部为纯单元测试（Mockito），**没有** Spring 上下文启动测试、数据库迁移测试、真实 MySQL/ES/RabbitMQ 集成测试；Web 层（`GlobalExceptionHandler`、`SecurityConfig`、SSE 分派）由验收脚本覆盖，未单独写 `@WebMvcTest`。
 
@@ -352,17 +354,18 @@
 | 脚本 | 项数 | 覆盖 | 最近结果 | 限制 |
 | --- | --- | --- | --- | --- |
 | `scripts/day1-acceptance-test.py` | 26（24 HTTP + 2 DB/文件） | 认证、知识库、上传、错误码、TraceId、分页、健康检查 | HTTP 24/24；2 项 DB/文件检查因沙箱 Docker CLI 不可用未执行 | 不覆盖异步完成（Day 2 起由 Day 2 脚本覆盖） |
-| `scripts/day2-acceptance-test.py` | 35 | 异步入库成功/失败恢复/重试/重建/删除、多格式、PDF、权限、ES 状态 | **35/35** | 真实 MySQL/ES/RabbitMQ；依赖 Mock Embedding、无真实模型 |
-| `scripts/day3-acceptance-test.py` | 14 | 检索 HYBRID/VECTOR、来源正确性、refNo 排序、相关性、topK 校验、私有权限 | **14/14** | Rerank 关闭；未覆盖 `6004`（ES 故障注入）、真实 Rerank；仅支持 `VECTOR` / `HYBRID` 两种模式 |
-| `scripts/day4-acceptance-test.py` | 27 | 会话/消息 CRUD、默认与显式 SSE、同步 JSON、拒答（同步/SSE）、引用来源校验、历史轮次、权限（含 SSE 同步 4030）、持久化一致性 | **27/27** | Mock LLM；未覆盖真实 OpenAI、SSE 超时、客户端断开取消、`error` 事件端到端、并发 |
+| `scripts/day2-acceptance-test.py` | 35 | 异步入库成功/失败恢复/重试/重建/删除、多格式、PDF、权限、ES 状态 | **35/35**（2026-12-30 用真实 SiliconFlow BAAI/bge-m3 复跑） | 真实 MySQL/ES/RabbitMQ；未覆盖 Rerank/OCR；不是生产负载测试 |
+| `scripts/day3-acceptance-test.py` | 14 | 检索 HYBRID/VECTOR、来源正确性、refNo 排序、相关性、topK 校验、私有权限 | **14/14**（2026-12-30 用真实 BGE-M3 复跑） | Rerank 关闭；未覆盖 `6004`（ES 故障注入）、真实 Rerank；仅支持 `VECTOR` / `HYBRID` 两种模式；当前为 IK 映射 |
+| `scripts/day4-acceptance-test.py` | 27 | 会话/消息 CRUD、默认与显式 SSE、同步 JSON、拒答（同步/SSE）、引用来源校验、历史轮次、权限（含 SSE 同步 4030）、持久化一致性 | **27/27**（2026-12-30 用真实 BGE-M3 + DeepSeek deepseek-flash 复跑） | Mock LLM 仍用于单元测试/离线；未覆盖 SSE 超时、真实客户端断开取消、`error` 事件端到端、并发 |
 
-- 验收日志：Day 2 最终回归 22:24:27（`KB=18`）、Day 3 22:24:16（`KB=17`）、Day 4 22:23:19（`KB=15`，SSE 事件序列 `delta×4 → citations → done`）；详见 `docs/day2-report.md`、`docs/day3-report.md`、`docs/day4-report.md`。
+- 历史验收日志：2026-12-29 Day 2 22:24:27（`KB=18`）、Day 3 22:24:16（`KB=17`）、Day 4 22:23:19（`KB=15`，SSE 事件序列 `delta×4 → citations → done`）；详见 `docs/day2-report.md`、`docs/day3-report.md`、`docs/day4-report.md`。2026-12-30 真实模型回归（SiliconFlow BGE-M3 + DeepSeek Flash + IK）Day 2 35/35、Day 3 14/14、Day 4 27/27，记录见 `docs/evaluation-report.md`。
+- 评测脚本：`scripts/eval_analyzer.py`（30 固定查询 × 20 合成文档，cjk 基线 vs IK 8.11.4）：BM25 Hit@5 0.966667→1.0、Recall@5 0.95→1.0、MRR 0.95→0.983333（仅 q21 由 miss 变 hit）；API HYBRID/VECTOR 已饱和（Hit@5=1、Recall=1、MRR=.983333），不能据此证明 RRF 提升；结果文件在 `eval/analyzer/results/`，细节见 `docs/evaluation-report.md`。
 - 验收脚本会创建数据（含 `KB=15/17/18` 等 ID）；手动复跑前建议先清空/隔离测试库，或直接重跑整个脚本链路。
 
 ### 8.3 未被测试/验收覆盖的关键路径
 
 - `GlobalExceptionHandler` 各类异常分支（除验收中触发的 4001/4030/4040/4090/6001 外）没有逐条单测；`SecurityConfig` 的 ASYNC/ERROR 放行靠 Day 4 SSE 验收验证；
-- `HttpRerankClient` 真实 HTTP 调用、`OpenAiCompatibleChatClient` 真实流式、`OpenAiEmbeddingProvider` 真实调用；
+- `HttpRerankClient` 真实 HTTP 调用（当前只有 Mock 单测）；
 - `6004`（ES 查询异常）无端到端故障注入；
 - SSE 客户端断开（取消）只在 `ChatServiceTest` 用 mock 控制验证，未做真实 HTTP 断连验收；SSE 超时未验收；
 - 并发（多用户同时检索/提问/同一文档并发重建）无压测；恢复调度只做了时间参数缩短的验收场景或在 Day 2 脚本中验证；未做故障注入；
@@ -370,16 +373,16 @@
 
 ## 9. 已知边界与未完成事项
 
-**评估与真实模型（Day 5 重点）**
+**评估与真实模型（2026-12-30 更新）**
 
-- 无评估集、无 Recall@K / MRR / 引用准确率 / 拒答正确率等指标，也无评估脚本与评估报告；当前验收只验证功能正确性。
-- 真实 Embedding、真实 LLM、真实 Rerank 均未接入验证；默认 Mock 下无法评估检索/回答质量。
-- 只支持 `VECTOR` / `HYBRID` 两种检索模式，没有纯 BM25 关键词模式；评分口径需在评测前明确。
-- 无检索日志（`kb_retrieval_log` 未写入），无法做线上效果分析/回归对比；评估前需先补埋点或在评估脚本中记录。
+- 已实现分词器 A/B 评测（20 合成文档、30 固定查询，topK 5）及脚本、结果与报告；BM25 Hit@5 .966667→1.0、Recall@5 .95→1.0、MRR .95→.983333（仅 q21 由未命中变命中），但 API HYBRID/VECTOR 已饱和、延迟受本机负载影响，不能证明 RRF 或端到端回答提升。
+- 已在本机 `.env` 用真实 SiliconFlow BAAI/bge-m3（1024 维，batch 16）与 DeepSeek `deepseek-flash` 完成 smoke 与 Day 2–4 验收回归；仍缺完整答案质量评估（引用准确率、拒答准确率等）、真实 Rerank 服务验证、真实向量下的阈值校准。
+- 只支持 `VECTOR` / `HYBRID` 两种检索模式，没有纯 BM25 模式；评分口径（RRF/rerank/向量相似度）不可直接互比，需在评测前明确。
+- 无检索日志（`kb_retrieval_log` 未写入），无法做线上效果分析/回归对比；现有评测来自合成语料与固定脚本。
 
 **检索**
 
-- 无查询改写/同义词/停用词/字段权重调优；`cjk` 分析器为通用实现；rerank 分数不与 RRF 分归一化（rerank 直接覆盖 `score`）。
+- 无查询改写/同义词/停用词/字段权重调优；当前使用 IK Analyzer（`ik_max_word` 索引 / `ik_smart` 检索），需版本匹配插件且映射变更需重建索引；rerank 分数不与 RRF 分归一化（rerank 直接覆盖 `score`）。
 - 无分页/游标（只返回 topK）；无跨知识库检索；无过滤条件（时间、文档、标签）。
 - `topK` 上限固定 20；候选数固定 20；阈值经验值。
 - ES 索引映射固定维度，不支持在线变更；无索引别名/重建切换；无自动补偿（MySQL 与 ES 不一致时需重建文档）。
@@ -392,7 +395,7 @@
 - 无依据拒答固定文案，不区分「检索为空」与「向量低于阈值」；不向用户解释原因。
 - 历史只含成功配对；失败轮次的 USER 消息会残留在会话中且不参与历史。
 - 无 Prompt 注入/内容安全防护；引用校验只保证编号有效，不保证事实正确。
-- OpenAI 兼容客户端未验证；真实服务的流式格式差异、错误体、超时重试行为未知。
+- OpenAI 兼容客户端已在 DeepSeek `deepseek-flash` 上冒烟/验收；其他服务的流式格式、错误体、超时与取消行为仍可能不同，未做广泛兼容性验证。
 
 **工程与运维**
 
@@ -406,27 +409,27 @@
 
 **数据与文档**
 
-- 无 V3 迁移；`kb_retrieval_log` 预留未用；`retry_count` 语义为累计处理失败次数（重建不清零），文档字段较多但部分仅用于排查。
+- 无 V3 迁移；`kb_retrieval_log` 预留未用；`retry_count` 写回当前任务 `attempt`（重建时由 `prepareReindex` 清零，成功/失败时按本次尝试次数写回），不代表累计失败次数。
 - 文档（README、`docs/api.md`、`docs/architecture.md`）与每日报告口径需随代码变更同步；历史 Day 1/2 报告保留当时事实，不回改。
 - 4 项模板文档（`data-model.md`、`learning-guide.md`、`resume-project.md`、`backend-fundamentals.md`）为学习/展示用途，与源码一致性以 `docs/api.md`、`docs/architecture.md` 为准。
 
-## 10. Day 5+ 演进计划（未实现）
+## 10. 后续演进计划（未实现）
 
 以下均为**计划**，当前代码中不存在，不应在验收/文档中当作已支持：
 
-1. **评估体系**：构建 20–50 条带标准答案/来源标注的评估集，覆盖 Markdown/PDF、多文档、无答案问题；指标包括 Recall@K、MRR、引用准确率/覆盖率、拒答准确率、延迟；输出评估脚本与评估报告，对比 Mock 与真实模型。
-2. **真实服务验证**：接入真实 Embedding/LLM（/Rerank）并补充契约测试与失败场景（超时、限流、畸形流）；验证 OpenAI 兼容客户端。
-3. **检索增强**：如需纯 BM25 模式，先新增独立枚举与查询路径并定义 RRF/rerank 分数口径；调优 `cjk` 分析器/字段权重/候选数/阈值；补检索日志与查询分析；可选查询改写、按文档过滤。
-4. **对话增强**：重新生成、会话/消息删除、失败轮次重试；精确 token 计数与上下文摘要；SSE 错误分级与重连；Prompt 注入防护与内容安全。
-5. **工程化**：Testcontainers 集成测试、CI、覆盖率；Micrometer 指标与链路追踪；多消费者/分区、DLQ 重放与监控、限流与缓存（Redis 接入）；容器化部署与配置校验启动 fail-fast。
-6. **产品化**：前端页面、会话管理、引用跳转原文/分片、反馈与审计。
+1. **完整评估**：在合成检索 A/B 的基础上，扩展真实候选集与无答案问题，补引用准确率/拒答准确率与人工标注，校准真实 BGE-M3 下的向量阈值；对比不同 Embedding/LLM 与 rerank 组合。
+2. **Rerank 与检索增强**：验证真实 Rerank 服务并补失败/超时契约测试；如需纯 BM25 模式先新增独立枚举与查询路径；字段权重、候选数、IK 词典与查询改写；补检索日志与查询分析。
+3. **对话增强**：重新生成、会话/消息删除、失败轮次重试；精确 token 计数与上下文摘要；SSE 错误分级与重连；Prompt 注入防护与内容安全；真实客户端断开/超时端到端测试。
+4. **工程化**：Testcontainers 集成测试、CI、覆盖率；Micrometer 指标与链路追踪；多消费者/分区、DLQ 重放与监控、限流与缓存（Redis 接入）；容器化部署与配置校验启动 fail-fast。
+5. **产品化**：前端页面、会话管理、引用跳转原文/分片、反馈与审计。
 
 ## 11. 相关文档
 
 - 接口契约：[`docs/api.md`](api.md)（Day 1–Day 4 全量接口、错误码、SSE 协议、权限矩阵、curl 示例）
+- 评测报告：[`docs/evaluation-report.md`](evaluation-report.md)（真实模型验证与 cjk→IK 分词器 A/B 的方法、数据、限制与复现）
 - 数据模型：[`docs/data-model.md`](data-model.md)（表结构、字段、索引；**以该文档为准**）
 - 每日报告：[`docs/day1-report.md`](day1-report.md)、[`docs/day2-report.md`](day2-report.md)、[`docs/day3-report.md`](day3-report.md)、[`docs/day4-report.md`](day4-report.md)
 - 学习与展示：[`docs/learning-guide.md`](learning-guide.md)、[`docs/backend-fundamentals.md`](backend-fundamentals.md)、[`docs/resume-project.md`](resume-project.md)
 - 项目入口：[`README.md`](../README.md)（快速开始、配置、验收结果与边界）
 
-> 维护约定：`docs/api.md` 与 `docs/architecture.md` 是接口与架构的唯一权威来源；学习/展示类文档如与二者冲突，以二者为准。本文中的测试/验收数字随每次验收更新，最近核对时间 2026-12-29（提交 `3169ca5`）。
+> 维护约定：`docs/api.md` 与 `docs/architecture.md` 是接口与架构的唯一权威来源；学习/展示类文档如与二者冲突，以二者为准。本文中的测试/验收数字随每次验收更新，最近核对时间 2026-12-30（提交 `79687a5`）。

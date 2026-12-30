@@ -1,10 +1,10 @@
-# RAG 知识库项目学习手册（Day 1–Day 4）
+# RAG 知识库项目学习手册（Day 1–Day 4 基线 + 2026-12-30 更新）
 
 > 这份文档是"给自己看的版本"：不只记录做了什么，更记录为什么这样做、代码从哪里看、哪里容易出错、后面怎么接上 RAG。  
-> 配套：[README](../README.md)、[架构说明](architecture.md)、[接口文档](api.md)、[数据模型](data-model.md)、[Day 1 验收报告](day1-report.md)、[Day 2 验收报告](day2-report.md)、[后端基础](backend-fundamentals.md)、[简历素材](resume-project.md)。  
-> 当前版本：`0.4.0 / day4`；Day 3–4 代码提交 `3169ca5`（Day 2 基线 `15ea9bb`，Day 1 基线 `6bbf720`）。  
-> 当前进度：**Day 1（工程底座、认证、知识库、上传与任务落库）、Day 2（异步入库、解析、切块、Embedding、写 MySQL chunk 与 ES 索引、失败恢复、重索引、删除）、Day 3（BM25 + kNN + RRF 检索、权限与 grounding、可选 Rerank）、Day 4（会话/消息、检索增强、Prompt/历史、引用与拒答、SSE 流式、断连取消）已完成并验收；Day 5 起的评测、真实模型/Rerank 联调、加固与 CI 仍是规划**。  
-> 验收口径：全量单测 **86 个全过（19 个测试类 = Day 1–2 的 46 + Day 3 的 14 + Day 4 的 26）**；Day 1 验收 HTTP-only 24 项通过（完整模式 DB/文件校验受沙箱 Docker CLI/named pipe 权限限制）；Day 2 验收 35/35；Day 3 验收 14/14；Day 4 验收 27/27。**Day 3 检索默认仍用 Mock Embedding（查询向量没有语义）；Day 4 默认 Mock ChatClient；真实 Embedding / LLM API Key 联调、真实 Rerank 服务均未验证。** 文中凡出现"Day 5+ / 计划 / 后续"都只是规划；"边界 / 未验证"小节里的内容不要当成现状。
+> 配套：[README](../README.md)、[架构说明](architecture.md)、[接口文档](api.md)、[数据模型](data-model.md)、[Day 1 验收报告](day1-report.md)、[Day 2 验收报告](day2-report.md)、[Day 3 验收报告](day3-report.md)、[Day 4 验收报告](day4-report.md)、[评测报告](evaluation-report.md)、[后端基础](backend-fundamentals.md)、[简历素材](resume-project.md)。  
+> **基线口径（历史）**：第 1–8 节正文按 Day 1–4 的 `0.4.0 / day4` 阶段撰写；当时代码提交 `3169ca5`（Day 2 `15ea9bb`，Day 1 `6bbf720`），单测 86 个/19 个测试类，默认 Mock Embedding 与 Mock ChatClient，Rerank 关闭，ES 使用 cjk analyzer。正文中的“Mock 默认 / 未真实验证 / 未做评测 / Day 5+ 规划”等表述记录的是该基线当时状态。  
+> **当前更新（2026-12-30，代码与评测提交 `79687a5`）**：真实 Embedding 已用 SiliconFlow `BAAI/bge-m3`（1024 维）验证（文档入库、检索与真实模型验收回归）；真实 LLM 已用 DeepSeek `deepseek-flash` 验证（非流式、SSE、usage 与引用）；OpenAI 兼容 ChatClient 增加 `stream_options.include_usage=true`。ES `kb_chunks` 的 `content`/`documentName` 已从 cjk 切到 IK 8.11.4（`ik_max_word` 索引、`ik_smart` 查询）。cjk→IK 固定集对比（20 篇文档 × 30 问题，topK=5）BM25 Hit@5 0.966667→1.0、Recall@5 0.95→1.0、MRR 0.95→0.983333；仅 q21 由未命中变为命中；API HYBRID/VECTOR 已饱和，不能据此宣称质量提升。Rerank 仍未真实验证，完整答案质量评估未做，`kb_retrieval_log` 仍为空。详见 [评测报告](evaluation-report.md)。  
+> **当前验收口径**：单测 **88 个 / 21 个测试类**（基线 86/19 + `EsChunkIndexerMappingTest` + `OpenAiCompatibleChatClientTest`）；真实模型下 Day 2 35/35、Day 3 14/14、Day 4 27/27 回归通过；Day 1 `--skip-db-check` 24/24（完整模式受沙箱 Docker named pipe 限制）。
 
 ## 目录
 
@@ -12,7 +12,7 @@
 2. RAG 最小知识地图：概念与 Day 4 后走到了哪一步
 3. 环境与启动：目录、配置坑点、启动顺序
 4. Day 1 功能流程逐条拆解（认证、知识库、上传、事务、traceId）
-5. 测试与验收：86 个单测、四个验收脚本、真实 bug 与修复
+5. 测试与验收：88 个单测（基线 86 + 新增 2）、四个验收脚本、真实 bug 与修复
 6. Day 2 异步入库链路（已实现）：调用链、组件、状态机、失败恢复、重索引、删除、解析/切块/Embedding、ES、面试问答
 7. Day 3 检索（已实现）：接口契约、BM25 + kNN + RRF、grounding、Rerank、权限、测试与验收、面试问答
 8. Day 4 对话（已实现）：会话/消息、检索增强、Prompt/历史、引用与拒答、SSE、断连取消、真实 bug、面试问答
@@ -44,7 +44,7 @@
 | Day 2 | 异步解析、切块、Embedding、写 ES、任务状态机、失败恢复、重索引与删除 | RabbitMQ 消费链路、PDF/DOCX/MD/TXT 解析、切块、Embedding Provider（Mock + OpenAI 兼容）、ES `kb_chunks` 索引写入、恢复调度；Day 2 结束时 11 个测试类 46 单测；Day 2 验收 35/35 | ✅ 已完成（`15ea9bb`） |
 | Day 3 | BM25 + kNN + RRF 混合检索、权限过滤、可选 Rerank、检索 API、grounding | 检索 API（`POST /knowledge-bases/{kbId}/retrieval`）、`RetrievalService`、BM25/kNN 各取 20 + RRF k=60、READY/`kbId` 过滤、可选 HTTP Rerank（默认关闭）、grounding 内部判定；新增 3 个测试类 14 单测；Day 3 验收 14/14；默认 Mock Embedding，无真实 Rerank 联调 | ✅ 已完成（`3169ca5`） |
 | Day 4 | 会话、检索增强、流式 SSE、引用与拒答、多轮 | Chat API（会话/消息/提问）、SSE（默认流式 + `stream=false` JSON）、历史 3 轮 / 800 tokens、引用解析与过滤、无证据固定拒答、Mock/OpenAI 兼容 ChatClient、断连取消；新增 5 个测试类 26 单测；Day 4 验收 27/27；默认 Mock ChatClient，OpenAI 兼容客户端未用真实 Key 验证 | ✅ 已完成（`3169ca5`） |
-| Day 5 | 评测集与评测脚本、指标、报告 | 固定问题集、标注、VECTOR/HYBRID(/RERANK) 对比、评测报告 | 🚧 计划中（没有评测集/脚本/报告；`kb_retrieval_log` 仍为空） |
+| Day 5 | 评测集与评测脚本、指标、报告 | 固定问题集、标注、VECTOR/HYBRID(/RERANK) 对比、评测报告 | 🟡 部分完成：cjk→IK 固定集 A/B 已完成（见 [评测报告](evaluation-report.md)）；完整答案质量评估、Rerank 真实联调与 `kb_retrieval_log` 仍未做 |
 | Day 6 | 可靠性加固、真实模型联调、trace 传播、限流、CI、工程文档 | DLQ 重放/监控、ES 与 DB 对账、孤儿文件清理、trace 补全、CI、限流、多实例 SSE | 🚧 计划中（Day 2 已有基础恢复调度、Day 4 有 SSE 取消，但不等于 Day 6 的加固；Redis 仍未被业务使用） |
 | Day 7 | 学习/面试文档、最终验收、tag | learning、resume、面试问答、v1.0.0 | 🚧 计划中 |
 
@@ -310,7 +310,7 @@ Day 2 把 traceId 带进了异步链路：上传线程把 `TraceContext.currentT
 
 ## 5. 测试与验收
 
-### 5.1 单元测试清单（19 个测试类、86 个用例）
+### 5.1 单元测试清单（当前 21 个测试类、88 个用例；下表为 Day 1–4 基线 19 类/86 个，另新增 `EsChunkIndexerMappingTest` 1 个、`OpenAiCompatibleChatClientTest` 1 个）
 
 **Day 1–2 既有（11 个测试类、46 个用例）**
 
@@ -346,7 +346,7 @@ Day 2 把 traceId 带进了异步链路：上传线程把 `TraceContext.currentT
 | `ChatSessionServiceTest` | 7 | 标题 trim/默认「新对话」/超 255→4001；列表分页与 KB 权限；消息引用 JSON 解析与坏 JSON 容错；会话不存在 4040、非本人 4030；分页参数 4001 |
 | `ChatServiceTest` | 9 | 有证据：先 USER 后 ASSISTANT、历史/Prompt、引用/usage/model/touch；无证据：拒答、0/0、model null、不调用 LLM、assistant 落库；LLM 失败→6003 只留 USER；topK=21→4001 不落库；未知 provider→6003；SSE 事件顺序与拒答顺序；SSE 失败仅 error 且只留 USER；断连取消且不落 assistant |
 
-合计 **86 个测试、0 失败 / 0 错误 / 0 跳过**（`mvnw test`，BUILD SUCCESS；各测试类结果见 `target/surefire-reports`）。其中 Day 1–2 为 46，Day 3 为 14，Day 4 为 26；Day 3 新增 3 个测试类，Day 4 新增 5 个测试类。
+基线合计 **86 个测试、0 失败 / 0 错误 / 0 跳过**（`mvnw test`，BUILD SUCCESS；各测试类结果见 `target/surefire-reports`）。其中 Day 1–2 为 46，Day 3 为 14，Day 4 为 26；Day 3 新增 3 个测试类，Day 4 新增 5 个测试类。
 
 单元测试不启动 Spring 容器，Service 的依赖用 Mockito mock；真实事务、MyBatis SQL、HTTP 安全链、RabbitMQ/ES 真实交互、SSE 的真实网络行为交给验收脚本。Mock 测试验证的是"编排/分支/调用顺序/状态写入"，不能替代真实中间件/真实模型验证；反过来，验收脚本也不覆盖所有异常分支（比如 SSE 断连取消是单测覆盖的，验收没有真正断开客户端）。
 
@@ -1233,7 +1233,9 @@ chunk 正文...
 - 未实现/未验证：真实 LLM API（仅 Mock 验证）、OpenAI 兼容客户端的真实流式/真实 Key、真实 token 计费与成本、Rerank 联调（Day 3 项）、回答/引用质量、Prompt 注入与内容安全、SSE 心跳/重连/Last-Event-ID、消息状态 FAILED/CANCELLED、会话重命名/删除/归档、跨 KB 会话列表、幂等键/重复提交、限流（4290 仍预留）、检索日志、trace 落库、多实例/共享会话、并发/排队/背压测试、真实反代下的 SSE 行为。
 - 数据边界：`kb_chat_session`/`kb_chat_message` 每轮问答只增不删；`kb_retrieval_log` 仍为空；USER 消息失败/取消会留下未配对记录；助手保存后客户端未收到 done 的窗口存在；`model` 在拒答时为 null；`latencyMs` 非纯 LLM 延迟。
 
-## 9. Day 5+ 规划与难点
+## 9. Day 5+ 规划与难点（原计划；2026-12-30 已部分推进）
+
+> **2026-12-30 进展**：真实 Embedding/LLM 验证与 cjk→IK 固定集 A/B 已完成（见 [评测报告](evaluation-report.md)）；尚未做完整答案质量评测、Rerank 真实联调、`kb_retrieval_log` 落库、加固与 CI。下文保留原学习路线与规划。
 
 下面这条链路是完整产品目标；到 Day 4 结束，①～⑥ 已实现，⑦～⑧ 是规划：
 

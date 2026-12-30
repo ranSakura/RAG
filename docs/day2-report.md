@@ -4,6 +4,8 @@
 > 代码版本：`0.2.0`（day2）；Day 2 代码提交：`15ea9bb`  
 > 当前结论：**Day 2 目标已完成并验证通过**。Day 3+ 的检索、会话/LLM 与评测不在本报告范围内。
 
+> **后续变更（2026-12-30，代码与评测提交 `79687a5`）**：本报告记录 Day 2 当时状态（默认 Mock Embedding、cjk analyzer、46 单测）。后续已用真实 SiliconFlow `BAAI/bge-m3` 与 DeepSeek `deepseek-flash` 做回归验证，ES analyzer 从 cjk 切为 IK，并新增 2 个测试类（当前 88 单测/21 类）；Day 2 的 35/35 结论在真实模型回归下不变。当前总览见 [README](../README.md) 与 [评测报告](evaluation-report.md)。历史正文保留不改。
+
 ## 1. Day 2 目标与验收标准
 
 Day 2 要把 Day 1 的“上传后只有 PENDING 任务”变成可验证的异步入库闭环：

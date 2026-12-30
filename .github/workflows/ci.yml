@@ -39,10 +39,10 @@ jobs:
       - name: Make Maven Wrapper executable
         run: chmod +x mvnw
 
-      - name: Unit tests (default profile: *Test only, no Docker required)
+      - name: "Unit tests (default profile: *Test only, no Docker required)"
         run: ./mvnw -B test
 
-      - name: Integration tests (Testcontainers: MySQL 8.0 + RabbitMQ 3.13 + Elasticsearch 8.11.4)
+      - name: "Integration tests (Testcontainers: MySQL 8.0 + RabbitMQ 3.13 + Elasticsearch 8.11.4)"
         run: ./mvnw -B verify -Pintegration
 
       - name: Upload test reports

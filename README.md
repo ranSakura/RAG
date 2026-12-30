@@ -12,7 +12,7 @@
 - Day 1 验收 `24 / 24`（HTTP-only 回归；脚本共 26 项，其余 2 项为 DB / 文件检查，依赖 Docker CLI，未纳入本轮最终回归）
 - Day 5 评测：`VECTOR` → `HYBRID` → `HYBRID_RERANK` 检索 Hit@5 `0.690476 → 0.833333 → 0.904762`；HYBRID + DeepSeek Flash 最终回答轮 v4 `chat_errors=0`，42/42 可回答题均带引用，引用精确率 `0.238994`、覆盖率 `0.761905`，14/14 不可回答题均含拒答表达；详见 [docs/day5-report.md](docs/day5-report.md)
 
-> 说明：Day 3 / Day 4 功能代码在 `3169ca5`；真实模型、IK 映射与分词器 A/B 在 `79687a5`；Day 5 集成测试与 CI 在 `ccb2e3a`，评测数据与脚本在 `e0cc302`。Rerank 已用真实 SiliconFlow 服务做过检索对比，但**未做带答案评测**；应用默认仍关闭 Rerank，LLM 默认 `LLM_MAX_TOKENS=1024`（DeepSeek thinking 模型在本地评测中使用 4096）；GitHub Actions 工作流已提交，但需推送后在 GitHub 实际运行确认。评测方法、结果与限制见 [docs/day5-report.md](docs/day5-report.md) 与 [docs/evaluation-report.md](docs/evaluation-report.md)。
+> 说明：Day 3 / Day 4 功能代码在 `3169ca5`；真实模型、IK 映射与分词器 A/B 在 `79687a5`；Day 5 集成测试与 CI 在 `ccb2e3a`（CI YAML 修复 `8943705`），评测数据与脚本在 `e0cc302`。Rerank 已用真实 SiliconFlow 服务做过检索对比，但**未做带答案评测**；应用默认仍关闭 Rerank，LLM 默认 `LLM_MAX_TOKENS=1024`（DeepSeek thinking 模型在本地评测中使用 4096）；GitHub Actions 已实跑通过：run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）。评测方法、结果与限制见 [docs/day5-report.md](docs/day5-report.md) 与 [docs/evaluation-report.md](docs/evaluation-report.md)。
 
 ---
 
@@ -75,7 +75,7 @@
 - **回答质量**（HYBRID + DeepSeek Flash，无 Rerank）：最终轮 v4 的 56 次回答 0 个最终错误；42/42 可回答题带引用、引用精确率 0.238994、覆盖率 0.761905；14/14 不可回答题含拒答表达，严格误拒答 0，另有 9 条可回答回答含宽泛拒答措辞、4 条拒答带引用，均需人工复核
 - **真实模型稳定性**：定位到 DeepSeek Flash 思考模式可能耗尽管 `max_tokens` 导致空回复；评测本地 `.env` 使用 `LLM_MAX_TOKENS=4096`、`LLM_TIMEOUT_SECONDS=120`，应用默认仍为 1024/60（限制，未改）
 - **集成测试**：Testcontainers 2.0.5 启动 MySQL 8.0 / RabbitMQ 3.13 / Elasticsearch 8.11.4，12 个场景覆盖上传到 READY、检索、非流式/SSE 问答、拒答、重建、删除、Mock 失败与重索引、重复 MQ 消息幂等；测试强制 Mock provider 并清空真实 key；ES 用 cjk 测试覆盖，生产默认映射仍为 IK
-- **CI**：`.github/workflows/ci.yml` 在 Ubuntu + JDK 17 上执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；工作流已写入仓库，GitHub 上的首次运行待推送后确认
+- **CI**：`.github/workflows/ci.yml` 在 Ubuntu + JDK 17 上执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；工作流已实跑通过：GitHub Actions run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）。
 - **未做**：Rerank 带答案评测、人工语义评分、并发/容量压测、`kb_retrieval_log` 写入、真实 Rerank 故障注入；详细证据与口径见 [docs/day5-report.md](docs/day5-report.md)
 
 ## 3. 技术栈
@@ -201,7 +201,7 @@ java -jar target\rag-knowledge-base-0.4.0.jar
 - 单元测试覆盖认证 / 知识库 / 文档 / 入库 / 解析切块 / Embedding / ES 映射（IK）/ OpenAI 兼容客户端（含 `stream_options`）/ 检索 / RRF / Rerank / 会话 / 引用解析 / Prompt / SSE / 权限 / 异常处理等。
 - 集成测试位于 `src/test/java/io/github/ransakura/rag/integration/`，共 12 个场景：`IntegrationFlowIT`（10）覆盖 Flyway、ES mapping、上传→READY、VECTOR/HYBRID 检索、非流式/SSE 问答、拒绝无依据、重建、删除清理；`FailureRecoveryIT`（2）覆盖 Mock 失败→FAILED→重建恢复、旧 MQ 消息重复投递幂等。
 - 集成测试通过 `@DynamicPropertySource` 强制使用 Mock Embedding / Mock Chat，并清空 API Key（不读取 `.env`）；ES 使用标准镜像内置 `cjk`，IK 默认映射由单元测试覆盖。运行需要 Docker daemon；Windows Docker Desktop 本机曾需设置 `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine`（CI runner 使用默认 Docker）。
-- GitHub Actions 配置在 `.github/workflows/ci.yml`，执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；工作流已写入仓库，**GitHub 上真实运行状态待推送后确认**。
+- GitHub Actions 配置在 `.github/workflows/ci.yml`，执行 `./mvnw -B test` 与 `./mvnw -B verify -Pintegration`；**工作流已实跑通过：run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）**。
 
 ### 6.2 验收脚本
 
@@ -424,7 +424,7 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
   - 回答质量评测为小规模合成集、单次运行，无人工语义评分；引用精确率/覆盖率与拒答规则都有局限，不能解读为“回答准确率”。
   - DeepSeek Flash 的思考模式可能耗尽 `LLM_MAX_TOKENS` 导致空回复；评测本地 `.env` 已验证 `LLM_MAX_TOKENS=4096` 可消除最终错误，但应用默认仍为 1024，属于已知配置限制。
   - `kb_retrieval_log` 仍未写入；无并发/容量压测与真实 Rerank 故障注入。
-  - GitHub Actions 工作流已提交，但 GitHub 上的运行结果待推送后确认；集成测试的 ES 使用 cjk，未在容器内验证 IK 插件。
+  - GitHub Actions 工作流已实跑通过（run `52763375978`，commit `8943705`，88 单测 + 12 集成测试）；集成测试的 ES 使用 cjk，未在容器内验证 IK 插件。
 - **Mock 仍是安全默认**：`.env.example` 默认 `mock` Embedding/LLM；仓库不包含真实密钥，本地 `.env` 不提交。Mock 只用于确定性单元测试 / 验收，不能代表真实检索/生成效果。
 
 ### 11.2 检索
@@ -450,7 +450,7 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 
 ### 11.4 工程与运维
 
-- **已有 CI（GitHub Actions）与 Testcontainers 集成测试**；但 GitHub Actions 尚未实际运行，且无覆盖率门槛；无 Prometheus / 指标、无完整分布式链路追踪（仅 TraceId + 日志）；无 Outbox；无管理员后台 / 知识库统计 / 任务进度查询 / 文档在线预览。
+- **已有 CI（GitHub Actions，已实跑通过 run `52763375978`）与 Testcontainers 集成测试**；但无覆盖率门槛；无 Prometheus / 指标、无完整分布式链路追踪（仅 TraceId + 日志）；无 Outbox；无管理员后台 / 知识库统计 / 任务进度查询 / 文档在线预览。
 - 本地运行集成测试需要可用的 Docker daemon；Windows 本机 Testcontainers 2.0.5 需要 `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine`（或由 Testcontainers 识别的 Docker 配置）；CI 环境使用默认 Docker。
 - 无文档版本管理；重建索引为同步触发异步任务，无批量重建 API；失败重试需手动 `reindex` 或恢复调度。
 - `kb_document.file_sha256` 仅记录文件指纹，**未做内容去重 / 秒传**；同一文件可重复上传为不同文档。
@@ -469,13 +469,13 @@ curl -N -X POST "http://127.0.0.1:8080/api/v1/chat-sessions/1/messages" \
 | 项目 | 值 |
 | --- | --- |
 | 项目版本 | `0.4.0`（Day 4 + 真实模型接入 + Day 5 完整评测与工程化） |
-| 代码与评测提交 | `e0cc302`（Day 5 评测资产）；`ccb2e3a`（集成测试 + CI）；`79687a5`（真实模型 + IK + 分词器评测）；功能代码基线 `3169ca5` |
+| 代码与评测提交 | `e0cc302`（Day 5 评测资产）；`ccb2e3a`（集成测试 + CI）；`8943705`（CI YAML 修复）；`79687a5`（真实模型 + IK + 分词器评测）；功能代码基线 `3169ca5` |
 | 测试 | 88 个 JUnit 单元测试（21 个测试类）+ 12 个集成测试（Testcontainers 2.0.5） |
 | 验收 | Day 1 24/24（HTTP-only）；Day 2 35/35；Day 3 14/14；Day 4 27/27 |
 | Day 5 评测 | 检索 VECTOR / HYBRID / HYBRID_RERANK Hit@5 = 0.690476 / 0.833333 / 0.904762；回答 v4：0 个最终错误、42/42 带引用、引用精确率 0.238994、覆盖率 0.761905、14/14 拒答 |
 | 真实模型 | 本地 `.env`：Embedding = SiliconFlow `BAAI/bge-m3`；LLM = DeepSeek `deepseek-flash`；`.env.example` 默认 Mock；评测本地 `LLM_MAX_TOKENS=4096` |
 | 分词器 | 当前 IK Analyzer（`ik_max_word` / `ik_smart`）；cjk 基线结果见评测报告 |
-| 未实现 | Rerank 带答案评测、人工语义评测、并发/容量压测、V3 迁移、`kb_retrieval_log` 写入；CI 真实运行待推送确认 |
+| 未实现 | Rerank 带答案评测、人工语义评测、并发/容量压测、V3 迁移、`kb_retrieval_log` 写入 |
 
 ---
 

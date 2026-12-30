@@ -1,6 +1,6 @@
 # Day 5 报告：完整评测与工程化验证
 
-> 日期：2026-12-30 · 代码基线：`0.4.0` / `bb82b0e` · CI/集成测试提交：`ccb2e3a` · 评测数据与脚本提交：`e0cc302`
+> 日期：2026-12-30 · 代码基线：`0.4.0` / `bb82b0e` · CI/集成测试提交：`ccb2e3a` · CI YAML 修复：`8943705` · 评测数据与脚本提交：`e0cc302`
 > 范围：RAG 的 Day 5 完整评测（检索 + 回答质量 + 拒权/权限检查）与工程化（Testcontainers 集成测试 + GitHub Actions CI）。
 > 本报告只记录已经执行过的验证；未执行的内容在“边界”中明确列出。
 
@@ -13,7 +13,7 @@
    在该合成集上，HYBRID 优于 VECTOR，启用 Rerank 后检索排序继续提升；但 Rerank 平均延迟从 280.62ms 增至 580.02ms，且样本量小，不能外推生产效果。
 2. **回答质量评测完成（无 Rerank）**：`HYBRID` + DeepSeek `deepseek-flash` 最终轮 v4 共 56 次回答（42 可回答 + 14 不可回答），**chat_errors=0、chat_retries=1**；42/42 个可回答问题的回答均带引用；引用精确率 0.238994（38 个正确引用 / 159 个引用）、引用覆盖率 0.761905；14/14 不可回答问题均含拒答表达，其中 4 条在拒答时仍带引用；9 条可回答回答包含宽泛拒答措辞（多为解释拒答机制或部分回答，需人工复核）。
 3. **发现并定位了真实模型稳定性问题**：DeepSeek `deepseek-flash` 默认思考模式的 reasoning token 会占用 `LLM_MAX_TOKENS`；在本机 `LLM_MAX_TOKENS=1024` 时，部分问题以空 `content` 结束，触发客户端 `6003`。最终评测使用 `.env` 的 `LLM_MAX_TOKENS=4096`、`LLM_TIMEOUT_SECONDS=120`，并在评测脚本中增加最多 2 次重试；v4 无需重试解决所有问题（仅 1 次重试、0 最终错误）。**这尚未改应用默认值 1024，属于已记录的限制。**
-4. **工程化完成**：默认 `mvn test` 为 88 个单元测试；`-Pintegration` 新增 12 个真实依赖集成测试（`IntegrationFlowIT` 10 个 + `FailureRecoveryIT` 2 个），本机使用 Testcontainers 2.0.5 跑通（2 分 45 秒）。新增 GitHub Actions 工作流，执行单测与集成测试；本地验证通过，GitHub Actions 的真实运行结果需推送后确认。
+4. **工程化完成**：默认 `mvn test` 为 88 个单元测试；`-Pintegration` 新增 12 个真实依赖集成测试（`IntegrationFlowIT` 10 个 + `FailureRecoveryIT` 2 个），本机使用 Testcontainers 2.0.5 跑通（2 分 45 秒）。新增 GitHub Actions 工作流，执行单测与集成测试；GitHub Actions 已实跑通过（run `52763375978`，commit `8943705`：88 单测 + 12 集成测试）。
 5. **仍未完成/未证明**：真实 Rerank 的带答案评测；人工语义正确性标注；高并发/容量压测；`kb_retrieval_log` 落库；生产级可观测性；IK 插件在集成测试容器内的验证（IT 使用 cjk，默认映射仍为 IK，由单测覆盖）。
 
 ## 2. 评测数据与固定条件
@@ -135,7 +135,7 @@
 
 - 工作流：[RAG/.github/workflows/ci.yml](../.github/workflows/ci.yml)；触发 `push` main 分支与所有 `pull_request`；Ubuntu + Temurin JDK 17 + Maven 缓存；40 分钟超时；不包含任何真实密钥。
 - 步骤：`./mvnw -B test` → `./mvnw -B verify -Pintegration`；始终上传 surefire/failsafe 报告。集成测试由 Testcontainers 在 runner 内置 Docker 上启动依赖。
-- **状态**：工作流文件已提交，本地单测与集成测试通过；GitHub Actions 的第一次实际运行需在推送后查看，不在本报告的“已验证”范围内。
+- **状态**：GitHub Actions 已实跑通过：run `52763375978`（commit `8943705`，88 单测 + 12 集成测试）；首次 run `52762878813` 因工作流 step name 含冒号导致 YAML 解析失败、0 jobs，修复见 §5.3。
 
 ### 5.3 发现的工程问题与修复
 
@@ -144,6 +144,7 @@
 3. **ES mapping 断言**：当 search_analyzer 与 analyzer 相同时 ES 会省略该字段；测试允许 field 缺失并回退到 analyzer 断言。
 4. **failsafe 重复执行**：复用 Spring Boot parent 预设的 `default` execution，而不是再声明一份，避免集成测试跑两遍。
 5. **模型空回复**：见 §4.3；通过 `.env` 预算与最大重试验证，应用默认配置未改。
+6. **GitHub Actions 工作流 YAML**：首次推送后 run `52762878813`（commit `e4b1932`）立即失败且未创建 job；根因是两个 step name 含未加引号的冒号，导致 YAML 无法解析。给 step name 加引号并提交 `8943705` 后，run `52763375978` 的 88 个单测与 12 个集成测试全部通过。
 
 ## 6. 复现
 
@@ -175,7 +176,7 @@ python -X utf8 scripts\eval_rag.py run --mode HYBRID_RERANK --label full-hybrid-
 python -X utf8 scripts\eval_rag.py run --mode HYBRID --with-answers --label full-hybrid-answers-v4
 ```
 
-脚本需要外部创建的评测用户/KB 状态与仓库评测语料；`.env` 密钥不入库。评测脚本与数据集在提交 `e0cc302`，应用功能代码基线在 `bb82b0e`，CI/集成测试在 `ccb2e3a`。
+脚本需要外部创建的评测用户/KB 状态与仓库评测语料；`.env` 密钥不入库。评测脚本与数据集在提交 `e0cc302`，应用功能代码基线在 `bb82b0e`，CI/集成测试在 `ccb2e3a`（CI YAML 修复 `8943705`）。
 
 ## 7. 限制与后续
 
@@ -184,7 +185,7 @@ python -X utf8 scripts\eval_rag.py run --mode HYBRID --with-answers --label full
 - **Rerank 未纳入回答质量评测**；真实 Rerank 服务只用于检索对比，当前 `.env` 最终关闭；不能声称 Rerank 提升了回答质量。
 - **没有人工语义评测**：引用 precision/coverage 和拒答准确率都是规则指标；4 条 unanswerable 带引用、9 条 answerable 含宽泛拒答措辞未人工裁决。
 - **没有改应用 LLM 默认配置**：`LLM_MAX_TOKENS` 默认仍为 1024；DeepSeek thinking 模式下的空回复风险在生产配置中仍需处理（例如按模型设置足够预算或关闭 thinking）。
-- **CI 真实运行待推送后验证**；工作流没有真实 API 集成测试，仅 Mock provider + 容器化依赖。
+- **CI 已实跑通过（run `52763375978`，commit `8943705`）**；工作流没有真实 API 集成测试，仅 Mock provider + 容器化依赖。
 - **集成测试仅用 cjk**：未在容器中安装 IK 插件；IK 默认 mapping 由单测覆盖，真实 IK 检索评测见 [评测报告](evaluation-report.md)。
 - **未完成**：`kb_retrieval_log` 落库、并发/容量压测、真实 Rerank 全链路失败注入、外部服务限流/熔断、长期监控；不把本次结果表述为生产可靠性或回答准确率。
 

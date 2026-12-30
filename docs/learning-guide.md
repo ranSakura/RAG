@@ -3,7 +3,7 @@
 > 这份文档是"给自己看的版本"：不只记录做了什么，更记录为什么这样做、代码从哪里看、哪里容易出错、后面怎么接上 RAG。  
 > 配套：[README](../README.md)、[架构说明](architecture.md)、[接口文档](api.md)、[数据模型](data-model.md)、[Day 1 验收报告](day1-report.md)、[Day 2 验收报告](day2-report.md)、[Day 3 验收报告](day3-report.md)、[Day 4 验收报告](day4-report.md)、[Day 5 评测与工程化报告](day5-report.md)、[评测报告](evaluation-report.md)、[后端基础](backend-fundamentals.md)、[简历素材](resume-project.md)。  
 > **历史基线**：第 1–8 节按 Day 1–4 的 `0.4.0 / day4` 阶段撰写（代码 `3169ca5`；Day 2 `15ea9bb`，Day 1 `6bbf720`；86 单测/19 类、默认 Mock Embedding/ChatClient、Rerank 关闭、cjk analyzer），记录的是该阶段的状态；最新 Day 5 结论以第 9 节、Day 5 报告及各节明确标出的“Day 5 之后”为准。  
-> **当前 Day 5（2026-12-30，代码 `ccb2e3a` + 评测资产 `e0cc302`）**：真实 Embedding 已用 SiliconFlow `BAAI/bge-m3`（1024 维），真实 LLM 已用 DeepSeek `deepseek-flash`；ES 用 IK 8.11.4。Day 5 完成固定 60 题 RAG 评测：VECTOR/HYBRID/HYBRID_RERANK 检索指标与 HYBRID 带答案评测（v4）；Rerank 只做检索对比、最终默认关闭，没有带答案评测。新增 12 个 Testcontainers 集成测试和 CI 工作流（GitHub 尚未实跑）；`kb_retrieval_log` 仍未写入，Redis 仍未用于业务。详见 [Day 5 报告](day5-report.md) 与 [评测报告](evaluation-report.md)。  
+> **当前 Day 5（2026-12-30，代码 `ccb2e3a` + 评测资产 `e0cc302`，CI YAML 修复 `8943705`）**：真实 Embedding 已用 SiliconFlow `BAAI/bge-m3`（1024 维），真实 LLM 已用 DeepSeek `deepseek-flash`；ES 用 IK 8.11.4。Day 5 完成固定 60 题 RAG 评测：VECTOR/HYBRID/HYBRID_RERANK 检索指标与 HYBRID 带答案评测（v4）；Rerank 只做检索对比、最终默认关闭，没有带答案评测。新增 12 个 Testcontainers 集成测试和 CI 工作流（GitHub Actions run 52763375978 已实跑通过）；`kb_retrieval_log` 仍未写入，Redis 仍未用于业务。详见 [Day 5 报告](day5-report.md) 与 [评测报告](evaluation-report.md)。  
 > **当前验收口径**：88 个单测 / 21 个测试类 + 12 个集成测试（`IntegrationFlowIT` 10、`FailureRecoveryIT` 2）全过；真实模型下 Day 2 35/35、Day 3 14/14、Day 4 27/27 回归通过；Day 1 HTTP-only 24/24。Day 5 评测与集成测试明细见第 9 节与 [Day 5 报告](day5-report.md)。
 
 ## 目录
@@ -34,7 +34,7 @@
 4. **LLM 应用闭环**：检索→Prompt→流式回答→引用校验→拒答→多轮会话→用量/延迟记录。
 5. **可靠性与证据**：幂等、失败边界、任务恢复、验收脚本、单元测试、压测/评测报告、文档。
 
-到 Day 5 结束：第 1 项已落地；第 2 项主体（上传 → MQ → 解析/切块/Embedding → 写 MySQL 与 ES → 状态回写、恢复、重索引、删除）已落地；第 3 项（BM25 + kNN + RRF 检索、权限过滤、grounding）与第 4 项（检索 → Prompt → Mock/OpenAI 兼容 LLM → 引用校验 → 拒答 → 多轮会话 → SSE 流式 → 用量/延迟记录）已落地并验收；第 5 项在单测与四个验收脚本之外，补齐了 60 题检索/答案评测、Rerank 检索对比、12 个 Testcontainers 集成测试与 CI 工作流（GitHub 尚未实跑），仍没有压测与全链路追踪。Day 1–4 的详细历史口径见各节及 [Day 1–4 报告](day4-report.md)。
+到 Day 5 结束：第 1 项已落地；第 2 项主体（上传 → MQ → 解析/切块/Embedding → 写 MySQL 与 ES → 状态回写、恢复、重索引、删除）已落地；第 3 项（BM25 + kNN + RRF 检索、权限过滤、grounding）与第 4 项（检索 → Prompt → Mock/OpenAI 兼容 LLM → 引用校验 → 拒答 → 多轮会话 → SSE 流式 → 用量/延迟记录）已落地并验收；第 5 项在单测与四个验收脚本之外，补齐了 60 题检索/答案评测、Rerank 检索对比、12 个 Testcontainers 集成测试与 CI 工作流（GitHub Actions run 52763375978 已实跑通过），仍没有压测与全链路追踪。Day 1–4 的详细历史口径见各节及 [Day 1–4 报告](day4-report.md)。
 
 ### 1.1 七天路线
 
@@ -44,8 +44,8 @@
 | Day 2 | 异步解析、切块、Embedding、写 ES、任务状态机、失败恢复、重索引与删除 | RabbitMQ 消费链路、PDF/DOCX/MD/TXT 解析、切块、Embedding Provider（Mock + OpenAI 兼容）、ES `kb_chunks` 索引写入、恢复调度；Day 2 结束时 11 个测试类 46 单测；Day 2 验收 35/35 | ✅ 已完成（`15ea9bb`） |
 | Day 3 | BM25 + kNN + RRF 混合检索、权限过滤、可选 Rerank、检索 API、grounding | 检索 API（`POST /knowledge-bases/{kbId}/retrieval`）、`RetrievalService`、BM25/kNN 各取 20 + RRF k=60、READY/`kbId` 过滤、可选 HTTP Rerank（默认关闭）、grounding 内部判定；新增 3 个测试类 14 单测；Day 3 验收 14/14；默认 Mock Embedding，无真实 Rerank 联调 | ✅ 已完成（`3169ca5`） |
 | Day 4 | 会话、检索增强、流式 SSE、引用与拒答、多轮 | Chat API（会话/消息/提问）、SSE（默认流式 + `stream=false` JSON）、历史 3 轮 / 800 tokens、引用解析与过滤、无证据固定拒答、Mock/OpenAI 兼容 ChatClient、断连取消；新增 5 个测试类 26 单测；Day 4 验收 27/27；默认 Mock ChatClient；OpenAI 兼容客户端在 Day 4 时点未用真实 Key 验证，Day 5 已用真实 DeepSeek Flash 验证（见第 9 节） | ✅ 已完成（`3169ca5`） |
-| Day 5 | 固定评测集与答案评测、Rerank 检索对比、Testcontainers 测试与 CI | 28 篇文档/769 chunks 语料上的 60 题评测；VECTOR/HYBRID/HYBRID_RERANK 检索与 HYBRID 答案 v4；12 个集成测试 + GitHub Actions 工作流；Day 5 报告 | ✅ 已完成（`ccb2e3a` 集成测试/CI，`e0cc302` 评测）；CI 尚未在 GitHub 实跑；Rerank 只做检索对比、默认关闭 |
-| Day 6 | 可靠性加固、限流、检索日志、可观测性与生产化 | 限流、DLQ 重放/监控、对账与清理、trace 传播、`kb_retrieval_log`、索引别名、多实例 SSE | 🚧 部分完成：真实模型、集成测试与 CI 工作流已落地；限流、检索日志、Redis 业务使用、可观测性、压测等仍未做 |
+| Day 5 | 固定评测集与答案评测、Rerank 检索对比、Testcontainers 测试与 CI | 28 篇文档/769 chunks 语料上的 60 题评测；VECTOR/HYBRID/HYBRID_RERANK 检索与 HYBRID 答案 v4；12 个集成测试 + GitHub Actions 工作流；Day 5 报告 | ✅ 已完成（`ccb2e3a` 集成测试/CI，`e0cc302` 评测）；CI 已实跑通过（run 52763375978）；Rerank 只做检索对比、默认关闭 |
+| Day 6 | 可靠性加固、限流、检索日志、可观测性与生产化 | 限流、DLQ 重放/监控、对账与清理、trace 传播、`kb_retrieval_log`、索引别名、多实例 SSE | 🚧 部分完成：真实模型、集成测试与 CI 工作流已落地并实跑通过；限流、检索日志、Redis 业务使用、可观测性、压测等仍未做 |
 | Day 7 | 学习/面试文档、最终验收、tag | learning、resume、面试问答、v1.0.0 | 🚧 计划中 |
 
 ### 1.2 为什么选 RAG 而不是再做一个"高并发写"项目
@@ -793,7 +793,7 @@ DELETE /api/v1/documents/{documentId}
 
 - 已实现：上传/事务后发布、RabbitMQ 拓扑与 confirm/return、消费者、CAS 认领、PDF/DOCX/MD/TXT 解析、600/80 切块、Mock + OpenAI 兼容 Embedding、`kb_chunk` 落库、ES `kb_chunks` 索引写入/删除、失败清理、定时恢复（PENDING 重发 + 粘滞 PROCESSING 重置）、reindex、删除、chunks 查询。
 - Day 3/4 已补上（Day 2 当时的未实现项）：BM25/kNN/RRF 检索 API、可选 Rerank、LLM 对话、SSE、引用/拒答、会话/消息落库。
-- Day 5 已补上 Day 2 当时未实现项中的这些：真实 BGE-M3 Embedding、真实 LLM（DeepSeek Flash）、真实 Rerank 检索对比、60 题评测集/指标/报告、Testcontainers 集成测试与 CI 工作流（仅本地验证，GitHub 尚未实跑）。
+- Day 5 已补上 Day 2 当时未实现项中的这些：真实 BGE-M3 Embedding、真实 LLM（DeepSeek Flash）、真实 Rerank 检索对比、60 题评测集/指标/报告、Testcontainers 集成测试与 CI 工作流（GitHub Actions run 52763375978 已实跑通过）。
 - 仍未实现/未验证：OCR/扫描件、DLQ 重放控制台/监控告警、Outbox/本地消息表、自动重试业务失败、ES/MySQL 对账、孤儿文件清理、全链路 tracing、限流、Redis 业务使用、`kb_retrieval_log` 写入、压测/故障注入、索引别名/重建、Rerank 答案评测与人工语义评测。
 - 验收数字口径：Day 5 当前 **88 单测/21 类 + 12 集成测试**；Day 2 验收 35 通过/0 失败；Day 3 验收 14/14；Day 4 验收 27/27；Day 1 验收 HTTP-only 24 项通过，完整模式 DB/文件检查受本机 Docker CLI/named pipe 权限限制；历史 [Day 1 验收报告](day1-report.md) 中的 26 项是 Day 1 当时的结果，不当作当前全量数字。
 - 当前 `kb_ingest_task` 每次入库/重索引都新建任务；`max_attempts`/`publish_attempts` 都按单任务计数；没有任务历史清理。单测/验收数据会留在本地库和 ES，没有清理脚本。
@@ -1243,7 +1243,7 @@ chunk 正文...
 ### 9.1 Day 5 做了两条线
 
 - **评测线**：固定语料 → 60 题（`single_doc` 30、`multi_doc` 12、`unanswerable` 14、`permission` 4）→ 分别跑 VECTOR / HYBRID / HYBRID_RERANK 检索 → 再用 HYBRID + DeepSeek Flash 跑带答案评测 v4。
-- **工程线**：保持默认 `mvn test` 只跑单测（88 个），新增 `integration` profile 和 12 个 Testcontainers 集成测试（真实 MySQL 8.0 / RabbitMQ 3.13 / Elasticsearch 8.11.4）；新增 GitHub Actions 工作流执行单测与集成测试。
+- **工程线**：保持默认 `mvn test` 只跑单测（88 个），新增 `integration` profile 和 12 个 Testcontainers 集成测试（真实 MySQL 8.0 / RabbitMQ 3.13 / Elasticsearch 8.11.4）；新增 GitHub Actions 工作流执行单测与集成测试，并已实跑通过（run 52763375978）。
 
 Day 5 并没有新增业务接口；新增的是评测脚本/数据、集成测试和 CI。`kb_retrieval_log` 仍然没有写入，评测数据由脚本另行采集。
 
@@ -1337,7 +1337,7 @@ python -X utf8 scripts\eval_rag.py run --mode HYBRID --with-answers --label full
 | 默认单测 | 88/88，21 类 | 与 Day 4 相同口径；不依赖 Docker |
 | 集成测试 | 12/12 | `IntegrationFlowIT` 10 + `FailureRecoveryIT` 2；真实 MySQL 8.0 / RabbitMQ 3.13 / Elasticsearch 8.11.4 容器 |
 | 集成环境 | Testcontainers 2.0.5 | Spring Boot BOM 原有的 1.19.7 在本机 Docker Desktop 29 的 named-pipe 握手上失败，后显式覆盖为 2.0.5 |
-| CI 工作流 | `.github/workflows/ci.yml` | Ubuntu + Temurin JDK 17；`./mvnw -B test` → `./mvnw -B verify -Pintegration`；上传 surefire/failsafe 报告；**尚未在 GitHub 实跑** |
+| CI 工作流 | `.github/workflows/ci.yml` | Ubuntu + Temurin JDK 17；`./mvnw -B test` → `./mvnw -B verify -Pintegration`；上传 surefire/failsafe 报告；**已在 GitHub Actions 实跑通过（run 52763375978）** |
 
 集成测试覆盖：
 
@@ -1355,6 +1355,7 @@ $env:DOCKER_HOST='npipe:////./pipe/dockerDesktopLinuxEngine'
 ```
 
 Linux/CI 环境直接 `./mvnw -B verify -Pintegration`。本地最终一次运行 2 分 45 秒，输出 `Tests run: 88`（surefire）与 `Tests run: 12`（failsafe）均 BUILD SUCCESS。
+GitHub Actions run `52763375978`（commit `8943705`）在 ubuntu-latest 上通过了单元测试与 12 个集成测试；首次 run `52762878813` 因工作流 step name 含冒号导致 YAML 解析失败、未创建 job，已修复。
 
 ### 9.6 面试口径：现在哪些能说
 
@@ -1366,7 +1367,7 @@ Linux/CI 环境直接 `./mvnw -B verify -Pintegration`。本地最终一次运�
 | 接入了真实 LLM/Embedding/Rerank | ✅（附范围） | BGE-M3 + DeepSeek Flash 已用于验收/评测；Rerank 只做了检索对比、默认关闭，没有带答案评测；评测没有多模型或生产流量 |
 | 回答准确 / 引用可靠 / 检索效果一定好 | ❌（不能这样总结） | 只有 60 题小集与规则指标；citation_precision .238994、citation_coverage .761905、4 条不可回答带引用、9 条可回答有宽泛拒答措辞；无人工语义评分 |
 | Rerank 显著提升了检索 | ⚠️（仅本评测集、检索侧） | Hit@5 .833333→.904762、MRR .586905→.721032，但多文档 Recall 下降、延迟 280.62→580.02ms，无答案评测，最终关闭 |
-| Day 5 评测与 CI 已完成 | ✅（本地验证） | 评测已完成并提交 `e0cc302`；88 单测 + 12 集成全过并提交 `ccb2e3a`；CI 工作流已提交但尚未在 GitHub 实跑 |
+| Day 5 评测与 CI 已完成 | ✅（本地 + GitHub Actions） | 评测已完成并提交 `e0cc302`；88 单测 + 12 集成全过并提交 `ccb2e3a`；CI 已在 GitHub Actions 实跑通过（run 52763375978） |
 | 高并发 / 生产级可靠 | ❌ | 无压测/容量测试、无限流、无 Outbox/自动对账、无 Redis 业务使用、无 Prometheus/OTel、单实例 SSE；CI 只跑 Mock provider + 容器化依赖 |
 | `kb_retrieval_log` 已落库 / Redis 用于业务 | ❌ | `kb_retrieval_log` 仍为空；Redis 仍只随 Compose 启动；限流 4290 仍只是预留 |
 
@@ -1374,7 +1375,7 @@ Linux/CI 环境直接 `./mvnw -B verify -Pintegration`。本地最终一次运�
 
 - **Rerank 答案评测**与人工语义评测；多模型、多随机种子、多 Embedding 选型对比；更大规模真实语料与标注校准。
 - 应用默认 `LLM_MAX_TOKENS=1024` 下的 DeepSeek thinking 空回复风险；可以在应用层按模型配置预算、关闭 thinking 或识别 `finish_reason=length`。
-- 在 GitHub 上实跑 CI，确认 Testcontainers 在 runner 的 Docker 可用；当前 CI 不含真实 API/真实 Key。
+- CI 只覆盖 Mock provider 与容器化依赖，不含真实 API/真实 Key；当前 CI 也没有覆盖率门槛。
 - `kb_retrieval_log` 落库、检索/问答延迟与 token 可观测性、限流/配额、Redis 使用、索引别名/重建、ES/DB 对账、DLQ 重放、压测/故障注入、Outbox。
 - 这些属于 Day 6+；Day 5 的结果只代表“本机、单次、固定小集”的证据。
 
@@ -1397,7 +1398,7 @@ Linux/CI 环境直接 `./mvnw -B verify -Pintegration`。本地最终一次运�
 | 对话 | 如何让答案有据可查、可拒答？ | 会话/消息、历史 3 轮/800 tokens、Mock/OpenAI 兼容 ChatClient、引用过滤、无证据拒答、默认 SSE、断连取消、USER 先落库；Day 5 用 DeepSeek Flash 完成 56 题回答评测，仍有 4 条不可回答带引用、9 条可回答含宽泛拒答措辞、无人工语义评估；无 FAILED/CANCELLED 状态 | 引用语义约束、人工评测、Prompt 注入防护、消息状态/幂等、会话管理、上限与预算治理 |
 | 评测 | 怎么证明检索/回答更好？ | Day 5 已完成：28 篇文档/769 chunks/60 题；VECTOR/HYBRID/HYBRID_RERANK 检索；HYBRID 带答案 v4；脚本 `scripts/eval_rag.py`、数据 `eval/rag/`、报告 [day5-report.md](day5-report.md)；Rerank 只做检索对比、无答案评测 | 扩大/校准数据集、人工标注、多模型与多随机种子、Rerank 答案评测、成本/延迟归因 |
 | 可观测 | 出问题如何定位？ | traceId 覆盖 HTTP + 上传→MQ→消费 + SSE 错误事件；恢复 trace=`recovery-{taskId}`；Actuator health/info；无指标/span；检索日志未写 | OTel/Prometheus、恢复与检索关联、DLQ/恢复/SSE 指标、trace 落库 |
-| 工程化 | 如何稳定交付？ | Flyway V1/V2；88 单测/21 类 + 12 个 Testcontainers 集成测试（2.0.5）；四套验收脚本（24/35/14/27）；Day 5 评测；GitHub Actions 工作流（未在 GitHub 实跑） | GitHub 实跑 CI、负载/故障注入、并发用例、清理/维护脚本、文档/发布流程 |
+| 工程化 | 如何稳定交付？ | Flyway V1/V2；88 单测/21 类 + 12 个 Testcontainers 集成测试（2.0.5）；四套验收脚本（24/35/14/27）；Day 5 评测；GitHub Actions 工作流（run 52763375978 已通过） | 覆盖率门禁、负载/故障注入、并发用例、清理/维护脚本、文档/发布流程 |
 
 ## 11. 推荐读代码顺序
 
@@ -1506,8 +1507,8 @@ Linux/CI 环境直接 `./mvnw -B verify -Pintegration`。本地最终一次运�
 5. **为什么 v1→v3 有空回答，v4 为什么好了？** DeepSeek Flash 思考模式会用 completion_tokens 作 reasoning；应用默认 `LLM_MAX_TOKENS=1024` 在难题上被思考用满，返回 content 为空，客户端报 6003。v4 在评测 `.env` 设为 4096 并加重试后 chat_errors=0；应用默认值未改，仍可能在生产中触发。需要调预算、关闭 thinking 或识别 `finish_reason=length`。
 6. **12 个集成测试覆盖什么？** `IntegrationFlowIT` 10 场景（Flyway/ES mapping、权限、上传 READY、VECTOR/HYBRID 检索、非流式问答、空知识库拒答、SSE 成功/拒答、reindex、删除清理与 4040）；`FailureRecoveryIT` 2 场景（Mock 处理失败→FAILED→reindex 恢复；重复消息幂等）。用真实 MySQL/RabbitMQ/ES 容器，provider 强制 Mock、API Key/base-url 清空，ES 用 cjk，临时存储。`mvn verify -Pintegration` 全量 12/12、默认 `mvn test` 88/88。
 7. **Testcontainers 在 Windows 上踩了什么坑？** Spring Boot BOM 默认 Testcontainers 1.19.7 在本机 Docker Desktop 29 的 npipe 握手失败；显式升到 2.0.5，配合 `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine`；2.0.5 的 `getHttpHostAddress()` 不带 scheme（需拼 http://），Elasticsearch 8 容器默认安全配置要关闭；ES 标准化器等于 analyzer 时不会返回 search_analyzer 字段，测试断言要容错。教训是“集成测试没过先查测试基础设施，不要直接改业务”。
-8. **CI 做了吗？** `.github/workflows/ci.yml` 已提交：Ubuntu + Temurin 17，先 `./mvnw -B test` 再 `./mvnw -B verify -Pintegration`，上传 surefire/failsafe 报告；只使用假 JWT 和 Mock provider，不存真实 Key。尚未在 GitHub 实跑，不能声称“CI 已绿”。
-9. **Day 5 能证明/不能证明什么？** 能证明：评测脚本可复现、三种检索模式有对比、真实模型问答跑通、失败预算问题的根因、88 单测 +12 集成测试通过、CI 配置具备。不能证明：60 题之外的质量、人工语义正确性、Rerank 对回答的增益、生产并发/可用性、Prompt 注入防护、Redis/限流/检索日志/Outbox 等未实现能力；单次运行与同机环境不能当容量承诺。
+8. **CI 做了吗？** `.github/workflows/ci.yml` 已提交：Ubuntu + Temurin 17，先 `./mvnw -B test` 再 `./mvnw -B verify -Pintegration`，上传 surefire/failsafe 报告；只使用假 JWT 和 Mock provider，不存真实 Key。已实跑通过：run 52763375978（commit 8943705）中 88 个单元测试与 12 个集成测试均通过；首次 run 52762878813 因 step name 含冒号导致 YAML 解析失败、0 jobs，修复后重跑通过。CI 只覆盖 Mock provider 与容器化依赖，不能写成真实 API/生产验证。
+9. **Day 5 能证明/不能证明什么？** 能证明：评测脚本可复现、三种检索模式有对比、真实模型问答跑通、失败预算问题的根因、88 单测 + 12 集成测试本地与 GitHub Actions 均通过。不能证明：60 题之外的质量、人工语义正确性、Rerank 对回答的增益、生产并发/可用性、Prompt 注入防护、Redis/限流/检索日志/Outbox 等未实现能力；单次运行与同机环境不能当容量承诺。
 
 ## 13. 常见误区与边界
 
@@ -1542,9 +1543,9 @@ Linux/CI 环境直接 `./mvnw -B verify -Pintegration`。本地最终一次运�
 
 - **先读第 9 节和 [Day 5 报告](day5-report.md)**：能不看稿讲清 60 题评测的固定条件、VECTOR/HYBRID/HYBRID_RERANK 的差异、v4 回答指标的口径（尤其 citation precision 不是事实正确率）、以及 v1→v4 的思考预算根因，比背数字更重要。
 - **把边界变成实验**：给默认 `LLM_MAX_TOKENS=1024` 复现一次空回答；给 Rerank 做一次带答案对比；给 `kb_retrieval_log` 设计落库字段和时延/token 归因；给检索阈值/topK/k 做小规模消融。每次实验都固定语料、标注与配置，别拿不同口径的数字互相比较。
-- **工程化继续**：在 GitHub 上实跑 CI；给集成测试补并发/异常场景和 Testcontainers 可复现说明；补压测（先明确是稳定性/并发正确性还是容量测试）；再考虑限流、检索日志、可观测、索引别名/重建、ES/DB 对账等第 9.7 节的剩余项。
+- **工程化继续**：给 CI 增加覆盖率门槛和真实 API 集成测试；给集成测试补并发/异常场景和 Testcontainers 可复现说明；补压测（先明确是稳定性/并发正确性还是容量测试）；再考虑限流、检索日志、可观测、索引别名/重建、ES/DB 对账等第 9.7 节的剩余项。
 - **代码练习**：读 `IntegrationFlowIT` 与 `FailureRecoveryIT` 的场景划分，思考为什么 Mock 故障注入不能替代真实容器；读 `eval_rag.py` 如何聚合 Hit/Recall/MRR、引用 precision/coverage、拒答与重试计数；给评测脚本补一个“不可回答但带引用”的人工复核字段。
-- **面试前**：准备 6.10、7.9、8.10 的问题和第 12.5 节的 Day 5 问答；每个数字说出处和口径（88 单测、12 集成、Day 2 35/35、Day 3 14/14、Day 4 27/27、Day 1 HTTP-only 24/24；Day 5 检索/回答/IT）；主动说明未验证项（人工语义评测、Rerank 答案评测、CI GitHub 实跑、检索日志、限流、生产可靠性），比被追问更稳。
+- **面试前**：准备 6.10、7.9、8.10 的问题和第 12.5 节的 Day 5 问答；每个数字说出处和口径（88 单测、12 集成、Day 2 35/35、Day 3 14/14、Day 4 27/27、Day 1 HTTP-only 24/24；Day 5 检索/回答/IT）；主动说明未验证项（人工语义评测、Rerank 答案评测、CI 的真实 API/容量覆盖、检索日志、限流、生产可靠性），比被追问更稳。
 
 ## 15. 相关文档
 

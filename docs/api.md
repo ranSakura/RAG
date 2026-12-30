@@ -884,7 +884,7 @@ data:{"assistantMessageId":34,"usage":{"promptTokens":0,"completionTokens":0},"l
 - 业务错误统一 HTTP 200；客户端必须以 `code` 判断结果。
 - 没有 API 版本兼容承诺；`/api/v1` 为当前唯一前缀。
 - 验收脚本会累积测试数据；无清理 API。
-- 已实现分词器 A/B 评测（20 合成文档 × 30 固定查询，cjk 基线 vs IK 8.11.4，详见 [evaluation-report.md](evaluation-report.md)）与 Day 5 固定 60 题检索/回答评测（详见 [day5-report.md](day5-report.md)），并已跑通 12 个 Testcontainers 集成测试与 GitHub Actions 工作流（后者待 GitHub 实跑确认）。仍未实现：Rerank 带答案/成本评测、人工语义评测、并发/容量压测、`kb_retrieval_log` 写入、V3 迁移、覆盖率门槛。
+- 已实现分词器 A/B 评测（20 合成文档 × 30 固定查询，cjk 基线 vs IK 8.11.4，详见 [evaluation-report.md](evaluation-report.md)）与 Day 5 固定 60 题检索/回答评测（详见 [day5-report.md](day5-report.md)），并已跑通 12 个 Testcontainers 集成测试与 GitHub Actions 工作流（后者已实跑通过：run `52763375978`，commit `8943705`）。仍未实现：Rerank 带答案/成本评测、人工语义评测、并发/容量压测、`kb_retrieval_log` 写入、V3 迁移、覆盖率门槛。
 
 ---
 
@@ -955,7 +955,7 @@ curl -s "$BASE/api/v1/chat-sessions/$SESSION/messages?page=1&size=20" \
 
 - Day 3 / Day 4 验收脚本**只覆盖 `HYBRID` 与 `VECTOR`**；Rerank 则在 Day 5 评测脚本中单独做了真实检索对比；SSE `error` 事件、客户端断连与 `6004` 故障注入仍未纳入日常端到端脚本；其中 `6003` 的若干分支由单元测试 mock 覆盖；SSE 断开取消由 `ChatServiceTest` 以 mock 验证。
 - 2026-12-30 已在本机 `.env` 用真实 SiliconFlow `BAAI/bge-m3` + DeepSeek `deepseek-flash` 复跑 Day 2 / Day 3 / Day 4，结果 35/35、14/14、27/27；Day 5 另跑 60 题固定集、真实 Rerank 检索对比与 12 个 Testcontainers 集成测试（见 [day5-report.md](day5-report.md)）。Mock 配置仍用于单元测试和无密钥本地运行。
-- 详细验证记录见 [evaluation-report.md](evaluation-report.md)、[day3-report.md](day3-report.md)、[day4-report.md](day4-report.md)、[day5-report.md](day5-report.md)；CI 工作流见 `.github/workflows/ci.yml`（尚未在 GitHub 上实跑）。
+- 详细验证记录见 [evaluation-report.md](evaluation-report.md)、[day3-report.md](day3-report.md)、[day4-report.md](day4-report.md)、[day5-report.md](day5-report.md)；CI 工作流见 `.github/workflows/ci.yml`（已实跑通过：run `52763375978`，commit `8943705`）。
 
 ---
 
@@ -968,6 +968,6 @@ curl -s "$BASE/api/v1/chat-sessions/$SESSION/messages?page=1&size=20" \
 | Day 3（0.3.0，未单独提交） | 检索接口 `POST /knowledge-bases/{kbId}/retrieval`：`VECTOR` / `HYBRID`（无纯 BM25 模式）、BM25 + kNN 各 20 候选、应用层 RRF `k=60`、`topK` 1–20、可选 HTTP Rerank（默认关闭）、READY 过滤、私有库 `4030`、ES 检索异常 `6004`、查询向量 / Rerank 失败 `6003`、`EsIndexInitializer` 启动初始化（`cjk` 分析器）；`kb_retrieval_log` 仍预留未写入 |
 | Day 4（0.4.0，`3169ca5`） | 会话 / 消息接口、`kb_chat_session` / `kb_chat_message` 启用、Mock / OpenAI 兼容流式 LLM、多轮历史（3 轮 / 800 token）、无依据拒答、`[n]` 引用解析、非流式 JSON 与默认 SSE、SSE `delta` / `citations` / `done` / `error` 协议、会话归属与知识库复检、客户端断连取消；修复 SSE 同步错误内容协商与 ASYNC 派发 `AccessDeniedException`；`kb_retrieval_log` 仍未写入，未新增 V3 迁移 |
 | 2026-12-30（`79687a5`） | 真实模型接入与验证：SiliconFlow `BAAI/bge-m3`（1024 维）Embedding + DeepSeek `deepseek-flash` LLM（`stream_options.include_usage`）；IK 8.11.4 替换 cjk（`ik_max_word` 索引 / `ik_smart` 检索）；新增 `EsChunkIndexerMappingTest`、`OpenAiCompatibleChatClientTest`；新增评测脚本与 [evaluation-report.md](evaluation-report.md)（20 docs×30 queries；BM25 Hit@5 .966667→1.0、Recall@5 .95→1.0、MRR .95→.983333；API HYBRID/VECTOR 饱和）；Day 2–4 真实模型验收回归 35/35、14/14、27/27；单测 88/21 |
-| 2026-12-30 Day 5（`ccb2e3a` / `e0cc302`） | 固定 60 题评测（VECTOR/HYBRID/HYBRID_RERANK 检索、HYBRID + DeepSeek Flash 带答案评测）；真实 Rerank 检索侧对比；DeepSeek `deepseek-flash` 思考模式与 `LLM_MAX_TOKENS=1024` 导致空 content 的 3 轮诊断，评测改用 4096/timeout 120s 后 `chat_errors=0`；新增 12 个 Testcontainers 集成测试与 GitHub Actions CI（ES 测试用 cjk、关闭 security）；接口数量/契约未变；详见 [day5-report.md](day5-report.md) |
+| 2026-12-30 Day 5（`ccb2e3a` / `e0cc302`） | 固定 60 题评测（VECTOR/HYBRID/HYBRID_RERANK 检索、HYBRID + DeepSeek Flash 带答案评测）；真实 Rerank 检索侧对比；DeepSeek `deepseek-flash` 思考模式与 `LLM_MAX_TOKENS=1024` 导致空 content 的 3 轮诊断，评测改用 4096/timeout 120s 后 `chat_errors=0`；新增 12 个 Testcontainers 集成测试与 GitHub Actions CI（ES 测试用 cjk、关闭 security），GitHub Actions run 52763375978 通过；接口数量/契约未变；详见 [day5-report.md](day5-report.md) |
 
 > 版本号：`pom.xml` 当前为 `0.4.0`；Day 3 与 Day 4 的代码都在提交 `3169ca5` 中，没有单独的 Day 3 提交；真实模型接入与分词器评测更新提交为 `79687a5`（2026-12-30）；Day 5 集成测试/CI 提交 `ccb2e3a`，评测资产提交 `e0cc302`。Day 3 / Day 4 / Day 5 的详细实现、验证与修复记录见 [day3-report.md](day3-report.md)、[day4-report.md](day4-report.md)、[day5-report.md](day5-report.md)；真实模型与 cjk→IK 评测见 [evaluation-report.md](evaluation-report.md)；架构与设计见 [architecture.md](architecture.md)；项目总览与配置见 [README](../README.md)。

@@ -332,7 +332,7 @@ PENDING ──claim──► PROCESSING ──success──► SUCCESS
 - **没有防重复上传**：`file_sha256` 非唯一；同一文件可上传多次（会产生不同 storage key/文档）。
 - **没有分区/归档/清理任务**：任务、逻辑删除文档、会话、消息会持续增长；测试数据也没有清理脚本。
 - **无物理外键**：不支持数据库级级联删除，跨表一致性靠服务层与验收；`kb_chat_session.kb_id`、`kb_chat_message.session_id` 都可能悬空。
-- 没有把 Redis 用于业务（虽然 Compose 启动了 Redis）；没有限流、缓存、CI、Prometheus 指标。
+- 没有把 Redis 用于业务（虽然 Compose 启动了 Redis）；没有限流、缓存、Prometheus 指标；CI 工作流已实跑通过（GitHub Actions run 52763375978），但只覆盖 Mock provider 与容器化集成，测试集成使用 cjk 分析器。
 - 没有任务进度查询 API、DLQ 重放控制台、自动对账。
 
 ## 6. 与 Elasticsearch 的关系（Day 2 索引写入 + Day 3 检索）

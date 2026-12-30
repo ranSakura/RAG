@@ -1,10 +1,10 @@
 # 简历项目素材（RAG 知识库 · Day 1–Day 5 完成版）
 
 > 用途：把项目写进简历、准备 30 秒/90 秒自述和面试追问。  
-> **当前完成到 Day 5（2026-12-30）**：Day 1 工程底座、JWT 认证、知识库与文档上传；Day 2 RabbitMQ 异步入库、Tika/PDFBox 解析、600/80 切块、Embedding、MySQL chunk + Elasticsearch 索引、发布/恢复补偿；Day 3 BM25 + kNN + RRF 混合检索（READY 过滤、可选 Rerank 接口默认关闭）；Day 4 会话/消息持久化、引用标注与无证据拒答、多轮历史、非流式与 SSE 流式回答；2026-12-30 完成真实模型接入、IK 8.11.4 分词器 A/B、固定 60 题 Day 5 评测、Testcontainers 集成测试 12 个和 CI 工作流。**仍不是生产级完整 RAG：完整答案语义评估、Rerank 答案评测、`kb_retrieval_log` 写入、GitHub 实际 CI 运行仍未完成。**  
+> **当前完成到 Day 5（2026-12-30）**：Day 1 工程底座、JWT 认证、知识库与文档上传；Day 2 RabbitMQ 异步入库、Tika/PDFBox 解析、600/80 切块、Embedding、MySQL chunk + Elasticsearch 索引、发布/恢复补偿；Day 3 BM25 + kNN + RRF 混合检索（READY 过滤、可选 Rerank 接口默认关闭）；Day 4 会话/消息持久化、引用标注与无证据拒答、多轮历史、非流式与 SSE 流式回答；2026-12-30 完成真实模型接入、IK 8.11.4 分词器 A/B、固定 60 题 Day 5 评测、Testcontainers 集成测试 12 个和 CI 工作流。**仍不是生产级完整 RAG：人工语义评估、Rerank 答案评测、`kb_retrieval_log` 写入、并发/容量压测仍未完成。**  
 > 仓库：<https://github.com/ranSakura/RAG>  
 > 配套：[Day 5 评测与工程报告](day5-report.md)、[评测报告](evaluation-report.md)、[数据模型](data-model.md)、[学习手册](learning-guide.md)、[后端基础](backend-fundamentals.md)、[Day 1](day1-report.md)、[Day 2](day2-report.md)、[Day 3](day3-report.md)、[Day 4](day4-report.md) 验收报告、[README](../README.md)。  
-> 当前版本 `0.4.0`；代码提交 `79687a5`（真实模型接入与 cjk→IK 评测）、`3169ca5`（Day 3/4 功能）、`ccb2e3a`（Testcontainers/CI 测试基础设施）、`e0cc302`（Day 5 评测资产）；文档提交以最终 git 历史为准。
+> 当前版本 `0.4.0`；代码提交 `79687a5`（真实模型接入与 cjk→IK 评测）、`3169ca5`（Day 3/4 功能）、`ccb2e3a`（Testcontainers/CI 测试基础设施）、`8943705`（CI YAML 修复）、`e0cc302`（Day 5 评测资产）；文档提交以最终 git 历史为准。
 
 ## 1. 当前简历项目标题
 
@@ -12,7 +12,7 @@
 RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工程化）｜Java / Spring Boot / Spring Security / MySQL / RabbitMQ / Elasticsearch / SSE / Testcontainers / GitHub Actions｜2026.12
 ```
 
-> 更准确的定位是“文档异步入库 + 混合检索 + 带引用与拒答的多轮问答的 RAG 后端”。已完成固定 60 题检索/回答评测与真实 Rerank 检索对比，但评测集是固定合成集，没有人工语义标注；Rerank 只做检索对比且最终默认关闭；默认配置仍是 Mock；CI 工作流已写入但尚未在 GitHub 实跑。
+> 更准确的定位是“文档异步入库 + 混合检索 + 带引用与拒答的多轮问答的 RAG 后端”。已完成固定 60 题检索/回答评测与真实 Rerank 检索对比，但评测集是固定合成集，没有人工语义标注；Rerank 只做检索对比且最终默认关闭；默认配置仍是 Mock；CI 工作流已在 GitHub Actions 实跑通过（run 52763375978，commit 8943705）。
 
 ## 2. 当前可以写进简历的要点（截至 2026-12-30）
 
@@ -25,9 +25,9 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 - **Day 5 答案评测（v4，HYBRID）**：60 题中 42/42 可回答问题带引用，引用精确率 .238994、回答覆盖率 .761905；规则口径拒答正确率 1.0，但 4 条不可回答问题仍带引用、9 条可回答答案含宽泛拒答措辞（不是严格拒答），所以只能作为规则证据；chat_errors=0、chat_retries=1，延迟 avg 2985.04ms / P95 7371ms，usage 88945/27593。无人工语义评测。
 - **SSE 与失败边界**：`POST /api/v1/chat-sessions/{sessionId}/messages` 默认 `stream=true` 走 SSE（`delta* → citations → done`），`stream=false` 返回 JSON；权限与参数校验在建立流之前同步完成；USER 消息先落库，只有成功或拒答才写 ASSISTANT；模型/检索失败或客户端取消只保留 USER，不持久化 FAILED/CANCELLED，也不发 error；取消状态由 `AtomicChatStreamControl` 控制；`done` 在 ASSISTANT 落库后发送。
 - **真实模型验证与分词器 A/B**：Embedding 用 SiliconFlow `BAAI/bge-m3`（1024 维，batch 16），LLM 用 DeepSeek `deepseek-flash`，`stream_options.include_usage=true` 保证流式 usage 可采集；接入真实模型后复跑 Day 2/3/4 验收 35/14/27 项通过。IK 8.11.4 A/B 采用固定 20 篇合成文档、30 条查询（topK 5）：BM25 Hit@5 .966667→1.0、Recall@5 .95→1.0、MRR .95→.983333；API HYBRID/VECTOR 已饱和，不能据此证明 RRF 或端到端回答提升。
-- **工程质量与证据**：88 个单元测试（21 类）+ 12 个 Testcontainers 2.0.5 集成测试（真实 MySQL 8 / RabbitMQ 3.13 / Elasticsearch 8.11.4，模型强制 Mock；`IntegrationFlowIT` 10 + `FailureRecoveryIT` 2）；GitHub Actions 工作流（Ubuntu + JDK 17，`mvnw test` + `mvnw verify -Pintegration`）已写入但尚未在 GitHub 实跑。Day 5 用真实模型时发现 DeepSeek 默认 thinking token 会吃满小预算：v3 有 3 个 `chat_errors`，v4 将本机 `LLM_MAX_TOKENS` 调为 4096 后 chat_errors=0、仅 1 次评测层重试。
+- **工程质量与证据**：88 个单元测试（21 类）+ 12 个 Testcontainers 2.0.5 集成测试（真实 MySQL 8 / RabbitMQ 3.13 / Elasticsearch 8.11.4，模型强制 Mock；`IntegrationFlowIT` 10 + `FailureRecoveryIT` 2）；GitHub Actions 工作流（Ubuntu + JDK 17，`mvnw test` + `mvnw verify -Pintegration`）已实跑通过（run 52763375978，commit 8943705）。Day 5 用真实模型时发现 DeepSeek 默认 thinking token 会吃满小预算：v3 有 3 个 `chat_errors`，v4 将本机 `LLM_MAX_TOKENS` 调为 4096 后 chat_errors=0、仅 1 次评测层重试。
 
-> 如果简历空间有限，优先保留“异步入库与恢复”“混合检索/RRF”“引用问答/SSE”“Day 5 固定集评测与 Testcontainers/CI 工程化”“真实模型与 IK A/B”。不要把“默认 Mock / Rerank 未做答案评测且默认关闭 / 评测是固定合成集 / CI 未在 GitHub 实跑 / 没有人工语义评测”省掉。
+> 如果简历空间有限，优先保留“异步入库与恢复”“混合检索/RRF”“引用问答/SSE”“Day 5 固定集评测与 Testcontainers/CI 工程化”“真实模型与 IK A/B”。不要把“默认 Mock / Rerank 未做答案评测且默认关闭 / 评测是固定合成集 / CI 只覆盖 Mock 与容器化依赖 / 没有人工语义评测”省掉。
 
 ## 3. 两行版（适合简历紧凑排版）
 
@@ -41,16 +41,16 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 
 ### 5.1 30 秒
 
-> 这是我第二个后端项目——RAG 知识库后端。上传文档后通过 RabbitMQ 异步入库，做解析、切块、Embedding、MySQL chunk 和 ES 索引；检索是 BM25 + kNN 加应用层 RRF，支持 VECTOR/HYBRID 和可选 Rerank；问答带引用校验、无证据拒答、多轮历史和 SSE 流式。Day 5 我做了固定 28 篇文档、60 题的检索与回答评测：HYBRID 检索 Hit@5 是 .833333，真实 Rerank 检索对比到 .904762；回答 v4 的 42 个可回答问题全部带引用，chat_errors=0。工程上用 Testcontainers 做了 12 个集成测试，加了 CI 工作流。评测是合成集，Rerank 只做了检索对比、最终默认关闭，CI 还没有在 GitHub 实跑。
+> 这是我第二个后端项目——RAG 知识库后端。上传文档后通过 RabbitMQ 异步入库，做解析、切块、Embedding、MySQL chunk 和 ES 索引；检索是 BM25 + kNN 加应用层 RRF，支持 VECTOR/HYBRID 和可选 Rerank；问答带引用校验、无证据拒答、多轮历史和 SSE 流式。Day 5 我做了固定 28 篇文档、60 题的检索与回答评测：HYBRID 检索 Hit@5 是 .833333，真实 Rerank 检索对比到 .904762；回答 v4 的 42 个可回答问题全部带引用，chat_errors=0。工程上用 Testcontainers 做了 12 个集成测试，GitHub Actions CI 也已实跑通过。评测是合成集，Rerank 只做了检索对比、最终默认关闭，CI 只覆盖 Mock 与容器化依赖。
 
 ### 5.2 90 秒
 
 > 我第一个项目是秒杀系统，练的是写路径一致性、MQ 和补偿；第二个项目选 RAG，想练 AI 应用后端里的检索、证据和失败边界。我参考了 RAGFlow 和 LightRAG 的定位，但从零写了一个轻量 Java 单体后端。  
 > Day 1–2 是底座和入库：JWT 认证与知识库权限隔离；上传文档和 PENDING 任务同事务落库，提交后发 RabbitMQ；消费者用 CAS 认领任务，解析、600/80 切块、Embedding，再写 MySQL chunk 和 ES 索引；发布用 confirm + 恢复调度补偿，并用 `publish_attempts` 限制补发次数。  
 > Day 3–4 是检索和问答：BM25 和 kNN 双路召回，应用层 RRF 融合；查询侧只带 READY 文档 id；问答侧会话和消息落库，Prompt 注入检索资料并要求 `[n]` 引用，没有证据就不调模型并固定拒答；多轮只回放最近 3 轮、800 token；默认 SSE 按 delta → citations → done 发事件。  
-> Day 5 我做了两件事。第一是完整评测：固定 28 篇文档、769 chunks、60 题，检索 Hit@5：VECTOR .690476、HYBRID .833333、真实 Rerank 后 .904762；回答 v4 的 42 个可回答问题全部带引用，引用精确率 .238994，但 4 条不可回答问题仍带引用，说明规则指标有局限。第二是工程化：Testcontainers 集成测试 12 个，加 GitHub Actions 工作流，本机 88 单测 + 12 集成测试全过。  
-> 期间遇到并解决的真实问题包括 Markdown BOM 丢标题、ES bulk 中文编码、SSE 异常内容协商和 ASYNC 分派被 Security 拦截、流式 usage 缺失；Day 5 还定位到 DeepSeek 默认 thinking token 会吃满小预算，导致模型无内容返回，最终评测把 `LLM_MAX_TOKENS` 调到 4096 后才做到 0 个 chat_errors。  
-> 现在能讲清楚的边界是：这是固定合成集上的评测，不是通用回答质量或生产容量；Rerank 只做了检索对比且默认关闭；`kb_retrieval_log` 仍为空；CI 未在 GitHub 实跑。下一步我优先做人工语义评测、答案引用支持和关键参数/限流/对账。
+> Day 5 我做了两件事。第一是完整评测：固定 28 篇文档、769 chunks、60 题，检索 Hit@5：VECTOR .690476、HYBRID .833333、真实 Rerank 后 .904762；回答 v4 的 42 个可回答问题全部带引用，引用精确率 .238994，但 4 条不可回答问题仍带引用，说明规则指标有局限。第二是工程化：Testcontainers 集成测试 12 个，加 GitHub Actions 工作流，本机与 GitHub Actions 上的 88 单测 + 12 集成测试全过。  
+> 期间遇到并解决的真实问题包括 Markdown BOM 丢标题、ES bulk 中文编码、SSE 异常内容协商和 ASYNC 分派被 Security 拦截、流式 usage 缺失；Day 5 还定位到 DeepSeek 默认 thinking token 会吃满小预算，导致模型无内容返回，最终评测把 `LLM_MAX_TOKENS` 调到 4096 后才做到 0 个 chat_errors。CI 首次运行还因 workflow step name 中的冒号未加引号导致 0 jobs，修复后 GitHub Actions 上 88 单测 + 12 集成测试通过。  
+> 现在能讲清楚的边界是：这是固定合成集上的评测，不是通用回答质量或生产容量；Rerank 只做了检索对比且默认关闭；`kb_retrieval_log` 仍为空；CI 仅覆盖 Mock 与容器化依赖。下一步我优先做人工语义评测、答案引用支持和关键参数/限流/对账。
 
 ## 6. 当前不能写 / 需要等实现或评测后再写的部分
 
@@ -61,7 +61,7 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 - **生产级真实 LLM 验证**：使用固定的 60 题、单机单实例和有限调用；没有大并发、成本、多供应商兼容性、生产 Prompt 调优或长期稳定性数据；真实模型结果不是生产容量承诺。
 - **检索质量泛化**：28 篇/60 题是从本项目文档构建的固定合成集；未做人工语义标注、不同 Embedding 选型、阈值/权重参数搜索，0.75 阈值、RRF k=60、候选 20 没有系统调优。
 - **完整检索可观测性**：`kb_retrieval_log` 仍未被写入，没有线上检索审计/监控；检索指标来自离线评测脚本。
-- **CI 已通过**：工作流已写入，本机 `mvnw test` 与 `mvnw verify -Pintegration` 通过；但尚未 push 后在 GitHub 实际跑过，不能写“CI 已通过”。
+- **CI 只覆盖 Mock 与容器化依赖**：GitHub Actions 已实跑通过（run 52763375978，commit 8943705），但工作流只用 Mock provider 与 Testcontainers 依赖，不验证真实 API、生产并发或故障注入，不能把“CI 已通过”写成“真实模型链路已通过”。
 - **工程化能力**：Redis 未用于业务；没有应用内限流（4290 预留）、Outbox/本地消息表、自动对账、DLQ 重放控制台、会话清理/归档、消息幂等、LLM/Rerank 应用内重试降级、覆盖率门禁、Prometheus/OpenTelemetry。
 - **对话与检索进阶**：无失败/取消消息行、无 SSE 断线重放、无会话标题修改/删除、无摘要压缩、无知识库删除级联清理会话；无 ES 索引别名/重建、无高亮/查询改写、无纯 BM25 API 模式。
 - **RAGFlow / LightRAG 二次开发、GraphRAG、Agent、OCR/复杂版面解析**：没有做。
@@ -135,7 +135,7 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 
 ### 7.11 测试基础设施与验收边界
 
-- 测试：88 个单元测试（21 类）全部通过；Mockito inline mock maker 自附着失败用 `mock-maker-subclass` 解决。另有 Testcontainers 2.0.5 集成测试 12 个（`IntegrationFlowIT` 10、`FailureRecoveryIT` 2）：真实 MySQL 8 / RabbitMQ 3.13 / ES 8.11.4，模型 provider 强制 Mock，使用动态属性 cjk 分析器；本机 `mvnw verify -Pintegration` 通过，CI 工作流未在 GitHub 实跑。
+- 测试：88 个单元测试（21 类）全部通过；Mockito inline mock maker 自附着失败用 `mock-maker-subclass` 解决。另有 Testcontainers 2.0.5 集成测试 12 个（`IntegrationFlowIT` 10、`FailureRecoveryIT` 2）：真实 MySQL 8 / RabbitMQ 3.13 / ES 8.11.4，模型 provider 强制 Mock，使用动态属性 cjk 分析器；本机与 GitHub Actions（run 52763375978）均通过。
 - 验收：Day 2 35 项、Day 3 14 项、Day 4 27 项通过（真实 BGE-M3 + DeepSeek 复跑）；Day 1 脚本 26 项，HTTP-only 24/24，另 2 项 DB/文件检查需 Docker CLI 权限。Day 5 的 60 题评测与 12 个集成测试不能混入验收总数。
 - 验收脚本会留下用户/知识库/文档/任务/会话与消息数据，没有自动清理；集成测试用临时容器，不污染本地库。
 - Day 5 本地集成测试需要 Testcontainers 2.0.5、可用的 Docker 引擎，并在本机设置指向 Docker Desktop 活动管道的 `DOCKER_HOST`；这是本机环境问题，不是 CI 的长期方案。
@@ -151,7 +151,7 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 ## 8. 面试官可能追问（当前版）
 
 1. **这个项目做成完整 RAG 了吗？**  
-   没有到生产级完整 RAG。已完成 Day 1–Day 5 的功能闭环、真实模型验收回归、固定 60 题检索/回答评测、真实 Rerank 检索对比、Testcontainers 集成测试和 CI 工作流；但评测是合成集、无人工语义评测，Rerank 默认关闭、CI 未在 GitHub 实跑，`kb_retrieval_log` 仍为空。
+   没有到生产级完整 RAG。已完成 Day 1–Day 5 的功能闭环、真实模型验收回归、固定 60 题检索/回答评测、真实 Rerank 检索对比、Testcontainers 集成测试和 CI 工作流；但评测是合成集、无人工语义评测，Rerank 默认关闭，`kb_retrieval_log` 仍为空；CI 仅覆盖 Mock 与容器化依赖。
 2. **上传后完整流程是什么？**  
    校验→存文件→同事务写文档 PENDING 和任务 PENDING→afterCommit 发 RabbitMQ→confirm/return→消费者 CAS claim→解析→600/80 切块→Embedding→MySQL chunk→ES 索引→文档 READY、任务 SUCCESS。
 3. **重复消息怎么处理？**  
@@ -183,7 +183,7 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 16. **权限 4040/4030 怎么划分？**  
     管理类接口对私有知识库非所有者按 4040 隐藏；检索入口和会话入口对非所有者返回 4030；不存在 4040；公共知识库写操作 4030。会话所有权独立于知识库可见性；知识库删除不清理会话/消息。
 17. **怎么测试的？88 和 12 怎么分布？**  
-    21 个测试类 88 单测：46 原有 + 15 检索（RetrievalService 9、RrfFusion 3、EsRetrievalQueryBuilder 2、EsChunkIndexerMappingTest 1）+ 27 对话（MockChatClient 4、ChatPromptBuilder 4、ChatService 9、ChatSessionService 7、CitationParser 2、OpenAiCompatibleChatClientTest 1）；12 个 Testcontainers IT = IntegrationFlowIT 10 + FailureRecoveryIT 2（真实 MySQL/RabbitMQ/ES，模型 Mock）；CI 工作流未在 GitHub 实跑。Day 2/3/4 验收 35/14/27 项、Day 1 HTTP-only 24/24，均与 12 个 IT 分开统计。
+    21 个测试类 88 单测：46 原有 + 15 检索（RetrievalService 9、RrfFusion 3、EsRetrievalQueryBuilder 2、EsChunkIndexerMappingTest 1）+ 27 对话（MockChatClient 4、ChatPromptBuilder 4、ChatService 9、ChatSessionService 7、CitationParser 2、OpenAiCompatibleChatClientTest 1）；12 个 Testcontainers IT = IntegrationFlowIT 10 + FailureRecoveryIT 2（真实 MySQL/RabbitMQ/ES，模型 Mock）；CI 工作流已在 GitHub Actions 实跑通过（run 52763375978）。Day 2/3/4 验收 35/14/27 项、Day 1 HTTP-only 24/24，均与 12 个 IT 分开统计。
 18. **Day 5 评测怎么设计的？数字怎么读？**  
     28 篇 / 769 chunks、60 题（30 single、12 multi、14 unanswerable、4 permission）；检索 Hit@5/Recall@5/MRR：VECTOR .690476/.607143/.492857、HYBRID .833333/.761905/.586905、HYBRID_RERANK .904762/.797619/.721032（仅检索）。回答 v4：42/42 可回答带引用、引用精确率 .238994、回答覆盖率 .761905、规则拒答 1.0、chat_errors=0、延迟 avg 2985.04ms；但 4 条不可回答仍带引用，9 条可回答含拒答措辞，说明规则指标局限。没有人工语义评测，不能把数字当通用准确率。
 19. **为什么 Day 5 真实 LLM 一开始出现空回答？**  
@@ -193,7 +193,7 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 21. **当前最大难点/收获？**  
     难点是入库链路跨 DB/MQ/ES 的一致性与恢复、检索/问答里的证据与引用边界，以及 Day 5 把“接口成功”拆成“检索指标/回答指标/失败分类/真实模型 token 预算”几层验证。真实接入时又遇到流式 usage 和 thinking token 细节；分词器 A/B 看到了“BM25 提升但 API 指标饱和”的评测边界。六个真实 bug 的排查让我养成把编码、内容协商、Security 分派、取消、失败落库、token 预算一起验收的习惯。
 22. **下一个阶段做什么？**  
-    人工语义评测与答案要点标注、引用支持验证、Rerank 答案评测与默认开关验证、`kb_retrieval_log` 写入与检索观测、阈值/参数评测、应用内重试降级、限流/幂等/对账、CI 实跑与覆盖；这些没有完成前不写进简历主结论。
+    人工语义评测与答案要点标注、引用支持验证、Rerank 答案评测与默认开关验证、`kb_retrieval_log` 写入与检索观测、阈值/参数评测、应用内重试降级、限流/幂等/对账、CI 覆盖率门槛与真实 API 集成测试；这些没有完成前不写进简历主结论。
 23. **这个项目怎么支持“后端开发实习”的岗位要求？**  
     能具体讲：数据库事务/索引/唯一约束/CAS、MQ 确认与补偿、REST API 与统一异常、SSE 异步分派、权限隔离、日志 traceId、测试分层和固定集评测。也能诚实讲没做的生产级能力；面试时按“结论→机制→边界→证据”讲，比堆技术名词更可信。
 
@@ -201,7 +201,7 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 
 | 证据 | 在哪里 | 说明 |
 |---|---|---|
-| 仓库代码 | <https://github.com/ranSakura/RAG> | main 分支；Day 1 `6bbf720`、Day 2 `15ea9bb`、Day 3/4 `3169ca5`、真实模型与分词器评测 `79687a5`、Testcontainers/CI `ccb2e3a`、Day 5 评测资产 `e0cc302` |
+| 仓库代码 | <https://github.com/ranSakura/RAG> | main 分支；Day 1 `6bbf720`、Day 2 `15ea9bb`、Day 3/4 `3169ca5`、真实模型与分词器评测 `79687a5`、Testcontainers/CI `ccb2e3a`、CI YAML 修复 `8943705`、Day 5 评测资产 `e0cc302` |
 | 启动/环境 | [README](../README.md) | Compose、Flyway、端口、验收、测试与 Day 5 指标 |
 | Day 5 报告 | [day5-report.md](day5-report.md) | 环境/数据/方法/检索与回答指标/Rerank/集成测试/CI/限制 |
 | 评测报告 | [evaluation-report.md](evaluation-report.md) | 真实模型验证、cjk→IK 分词器 A/B、合成集数据与限制 |
@@ -210,10 +210,10 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
 | 验收报告 | [day1](day1-report.md)、[day2](day2-report.md)、[day3](day3-report.md)、[day4](day4-report.md) | 历史记录；当前测试数字看 README/Day 5 报告 |
 | 自动化脚本 | `scripts/day1-acceptance-test.py` ~ `scripts/day4-acceptance-test.py`、`scripts/eval_analyzer.py`、`scripts/eval_rag.py` | 可重复执行；会留下测试数据 |
 | 评测资产 | `eval/analyzer/`、`eval/rag/` | cjk/IK 基线、28 篇文档/769 chunks、60 题与结果 |
-| 集成测试/CI | `src/test/java/io/github/ransakura/rag/integration/`、`.github/workflows/ci.yml` | Testcontainers 2.0.5；CI 工作流已写入但未在 GitHub 实跑 |
+| 集成测试/CI | `src/test/java/io/github/ransakura/rag/integration/`、`.github/workflows/ci.yml` | Testcontainers 2.0.5；CI 已在 GitHub Actions 实跑通过（run 52763375978） |
 | 文档导航 | [README](../README.md) 的文档表 | 与本文同步维护 |
 
-**当前不写但未来可补**：人工答案语义/引用支持评测、Rerank 答案效果、检索日志、失败/取消消息状态、应用内重试/限流、Outbox/对账、CI 实跑与覆盖率等，等对应实现和验收后再补数字与证据。
+**当前不写但未来可补**：人工答案语义/引用支持评测、Rerank 答案效果、检索日志、失败/取消消息状态、应用内重试/限流、Outbox/对账、CI 覆盖率门槛与真实 API 集成等，等对应实现和验收后再补数字与证据。
 
 ## 10. 重写/更新简历时的规则
 
@@ -222,8 +222,8 @@ RAG 知识库后端（异步入库 / 混合检索 / 引用问答 / 评测与工�
    - Rerank 必须注明“有真实检索对比、未做答案评测、最终默认关闭”；
    - 真实 LLM/Embedding 已做固定 60 题和验收回归，但仍无人工语义评测、无生产级并发/成本数据；
    - 评测必须区分“固定 60 题规则指标”“20×30 分词器 A/B”“人工语义评测未做”；
-   - CI 必须注明“本机通过、GitHub 尚未实跑”；`kb_retrieval_log` 必须注明“未写入”。
+   - CI 必须注明“GitHub Actions 已实跑通过（run 52763375978），但只用 Mock 和容器化依赖、未覆盖真实 API/容量”；`kb_retrieval_log` 必须注明“未写入”。
 3. 数据必须是实测值：88 单测（21 类）+ 12 集成测试；Day 2/3/4 验收 35/14/27（真实模型回归）、Day 1 HTTP-only 24/24；检索指标与回答 v4 只引用 [day5-report.md](day5-report.md) 的数字；版本 `0.4.0`；代码提交 `ccb2e3a`/`e0cc302`。
 4. 修改本文件时同步检查 [data-model.md](data-model.md)、[architecture.md](architecture.md)、[learning-guide.md](learning-guide.md)、[backend-fundamentals.md](backend-fundamentals.md)、[README](../README.md)、[api.md](api.md)、[evaluation-report.md](evaluation-report.md)、[day5-report.md](day5-report.md) 的口径；保证数字与“不能写”边界一致。
 5. 面试前复跑 `mvnw test`、`mvnw verify -Pintegration`（需要 Docker）和 Day 2/3/4 验收脚本；如果环境或数据变化，先确认数字再更新简历，不要沿用旧截图/旧数字。
-6. 不要新增“未验证”的亮点：例如“Rerank 提升回答质量”“人工级回答正确率”“生产级高并发”“CI 已通过”等；这些都要等真实工作完成并留下证据。
+6. 不要新增未经真实工作验证的亮点：例如“Rerank 提升回答质量”“人工级回答正确率”“生产级高并发”；CI 已通过只能按真实范围表述（Mock provider + 容器化集成），不能写成真实模型链路或生产验证。

@@ -360,7 +360,7 @@
 
 - 运行环境：`TestEnvironment` 用 `mysql:8.0`、`rabbitmq:3.13-management-alpine`、`elasticsearch:8.11.4`，随机端口与临时 storage；`IntegrationTestBase` 用 `@DynamicPropertySource` 强制 Mock Embedding/Chat、清空 API key/base URL、禁用 Redis 健康检查并覆盖 ES 连接/`app.*`。ES 容器关闭 security（`xpack.security.enabled=false`），映射在 IT 中显式用内置 `cjk` analyzer 覆盖，生产默认仍为 IK。Testcontainers 2.0.5 的 `ElasticsearchContainer` 8.x 默认开启安全，且 `getHttpHostAddress()` 只返回 host:port；`TestEnvironment.elasticsearchUrl()` 负责补 `http://`。
 - 本机（Windows / Docker Desktop）运行：`$env:DOCKER_HOST='npipe:////./pipe/dockerDesktopLinuxEngine'`，在 `RAG/` 下 `.\mvnw.cmd -B -s ..\.tmp\mvn-settings.xml verify -Pintegration`；CI 中直接 `./mvnw -B verify -Pintegration`。完整运行本机约 2 分 45 秒，surefire 跑 88 个单元测试，failsafe 跑 12 个 IT。
-- CI：`.github/workflows/ci.yml` 在 ubuntu-latest 上安装 Temurin JDK 17、跑单元测试和集成 profile、上传 surefire/failsafe 报告；仅设置假 `JWT_SECRET` 与 Mock provider，不使用真实 key。**工作流已提交，但尚未在 GitHub 上实际观察运行结果。**
+- CI：`.github/workflows/ci.yml` 在 ubuntu-latest 上安装 Temurin JDK 17、跑单元测试和集成 profile、上传 surefire/failsafe 报告；仅设置假 `JWT_SECRET` 与 Mock provider，不使用真实 key。**工作流已实跑通过：run 52763375978（commit 8943705，88 单测 + 12 集成测试）。**
 
 ### 8.3 验收脚本（端到端，真实依赖）
 
@@ -395,7 +395,7 @@
 - `6004`（ES 查询异常）无端到端故障注入；
 - SSE 客户端断开（取消）只在 `ChatServiceTest` 用 mock 控制验证，未做真实 HTTP 断连验收；SSE 超时未验收；
 - 并发（多用户同时检索/提问/同一文档并发重建）无压测；恢复调度只做了时间参数缩短的验收场景或在 Day 2 脚本中验证；未做故障注入；
-- 入库 consumer 的 DLQ 路径（仅监听/反序列化层异常进入 `rag.ingest.dlq`）与 RabbitMQ 不可用时的上传行为未做端到端验证（见各日报告）；CI workflow 尚待 GitHub 实跑。
+- 入库 consumer 的 DLQ 路径（仅监听/反序列化层异常进入 `rag.ingest.dlq`）与 RabbitMQ 不可用时的上传行为未做端到端验证（见各日报告）；CI workflow 已在 GitHub Actions 实跑通过（run 52763375978，commit 8943705）。
 
 ## 9. 已知边界与未完成事项
 
@@ -427,7 +427,7 @@
 **工程与运维**
 
 - 单实例、单消费者；无水平扩展/分布式锁/限流/缓存；Redis 未使用。
-- 已有 12 个 Testcontainers 集成测试与 GitHub Actions 工作流（push/PR 跑单元与集成 profile），但无覆盖率门槛、无性能测试与容量评估；CI 尚未在 GitHub 上实跑确认。本地 Windows 运行 IT 需要可用的 Docker daemon 与正确 `DOCKER_HOST` 命名管道。
+- 已有 12 个 Testcontainers 集成测试与 GitHub Actions 工作流（push/PR 跑单元与集成 profile），但无覆盖率门槛、无性能测试与容量评估；CI 已实跑通过（run 52763375978，commit 8943705）。本地 Windows 运行 IT 需要可用的 Docker daemon 与正确 `DOCKER_HOST` 命名管道。
 - 无指标/链路追踪（仅 TraceId 日志）、无告警、无审计；`/actuator` 仅 health/info。
 - DLQ 仅作为监听/反序列化层异常的兜底，无重放、监控、告警与后台管理；正常入库失败由 `markFailed` 记录，不进 DLQ；恢复调度依赖单实例 `@Scheduled`，多实例会重复扫描（依赖 CAS 幂等，但会浪费）。
 - 无数据清理/归档策略；上传文件与 chunk/ES 的孤儿数据无巡检；无备份恢复演练。

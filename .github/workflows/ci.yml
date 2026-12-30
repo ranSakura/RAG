@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Unit tests + Testcontainers integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    env:
+      # 仅测试用假值：集成测试还会通过 @DynamicPropertySource 强制 app.embedding.provider=mock、
+      # app.chat.provider=mock、JWT secret=测试专用假值，并清空 api-key，绝不访问真实模型服务。
+      JWT_SECRET: ci-only-test-jwt-secret-0123456789abcdef0123456789abcdef
+      EMBEDDING_PROVIDER: mock
+      LLM_PROVIDER: mock
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
+      - name: Unit tests (default profile: *Test only, no Docker required)
+        run: ./mvnw -B test
+
+      - name: Integration tests (Testcontainers: MySQL 8.0 + RabbitMQ 3.13 + Elasticsearch 8.11.4)
+        run: ./mvnw -B verify -Pintegration
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -99,7 +99,12 @@ public class ChatPromptBuilder {
                 if (hit.pageNo() != null) {
                     builder.append("；页码：").append(hit.pageNo());
                 }
-                builder.append('\n').append(hit.content() == null ? "" : hit.content()).append("\n\n");
+                if (hit.paragraphNo() != null) {
+                    builder.append("；段落：").append(hit.paragraphNo());
+                }
+                String context = hit.parentContent() == null || hit.parentContent().isBlank()
+                        ? hit.content() : hit.parentContent();
+                builder.append('\n').append(context == null ? "" : context).append("\n\n");
             }
         }
         return builder.toString().trim();

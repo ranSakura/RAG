@@ -28,6 +28,7 @@ import io.github.ransakura.rag.config.RetrievalProperties;
 import io.github.ransakura.rag.embedding.ModelProviderException;
 import io.github.ransakura.rag.observability.RagMetrics;
 import io.github.ransakura.rag.retrieval.dto.RetrievalHit;
+import io.github.ransakura.rag.retrieval.enums.RetrievalMode;
 import io.github.ransakura.rag.retrieval.service.RetrievalOutcome;
 import io.github.ransakura.rag.retrieval.service.RetrievalService;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 问答核心：检索 → 证据判断 → Prompt → LLM → 引用解析 → 落库。
@@ -69,10 +71,10 @@ public class ChatService {
             ChatSession session = chatSessionService.requireOwned(sessionId, userId);
             String question = normalizeQuestion(request);
             int topK = resolveTopK(request.topK());
+            ChatRetrievalStrategy strategy = resolveStrategy(request);
             List<ChatTurn> history = loadHistory(sessionId);
             ChatMessage userMessage = saveUserMessage(sessionId, userId, question);
-            RetrievalOutcome evidence = retrievalService.retrieveForChat(
-                    session.getKbId(), userId, sessionId, question, topK);
+            RetrievalOutcome evidence = retrieveEvidence(session, userId, sessionId, question, topK, strategy);
             if (!hasEvidence(evidence)) {
                 long latencyMs = elapsedMillis(startedAt);
                 String refusal = chatProperties.getRefusalText();
@@ -131,14 +133,14 @@ public class ChatService {
             ChatSession session = chatSessionService.requireOwned(sessionId, userId);
             String question = normalizeQuestion(request);
             int topK = resolveTopK(request.topK());
+            ChatRetrievalStrategy strategy = resolveStrategy(request);
             List<ChatTurn> history = loadHistory(sessionId);
             saveUserMessage(sessionId, userId, question);
             if (control.isCancelled()) {
                 chatOutcome = "cancelled";
                 return;
             }
-            RetrievalOutcome evidence = retrievalService.retrieveForChat(
-                    session.getKbId(), userId, sessionId, question, topK);
+            RetrievalOutcome evidence = retrieveEvidence(session, userId, sessionId, question, topK, strategy);
             if (!hasEvidence(evidence)) {
                 streamRefusal(sessionId, userId, sink, control, startedAt);
                 chatOutcome = control.isCancelled() ? "cancelled" : "refusal";
@@ -259,6 +261,47 @@ public class ChatService {
             throw new BizException(ErrorCode.PARAM_ERROR, "topK 必须在 1 到 " + maxTopK + " 之间");
         }
         return resolved;
+    }
+
+    /** 可选的检索策略覆盖；缺省时保持 HYBRID + 服务端 rerank 配置。 */
+    private ChatRetrievalStrategy resolveStrategy(ChatAskRequest request) {
+        String rawMode = request.mode();
+        Boolean rerank = request.rerank();
+        boolean hasMode = rawMode != null && !rawMode.isBlank();
+        if (!hasMode && rerank == null) {
+            return null;
+        }
+        RetrievalMode mode = RetrievalMode.HYBRID;
+        if (hasMode) {
+            switch (rawMode.trim().toUpperCase(Locale.ROOT)) {
+                case "VECTOR" -> mode = RetrievalMode.VECTOR;
+                case "HYBRID" -> mode = RetrievalMode.HYBRID;
+                case "HYBRID_RERANK" -> {
+                    mode = RetrievalMode.HYBRID;
+                    if (rerank == null) {
+                        rerank = true;
+                    }
+                }
+                default -> throw new BizException(ErrorCode.PARAM_ERROR,
+                        "mode 仅支持 VECTOR、HYBRID、HYBRID_RERANK");
+            }
+        }
+        if (rerank == null) {
+            rerank = false;
+        }
+        return new ChatRetrievalStrategy(mode, rerank);
+    }
+
+    private RetrievalOutcome retrieveEvidence(ChatSession session, Long userId, Long sessionId,
+                                              String question, int topK, ChatRetrievalStrategy strategy) {
+        if (strategy == null) {
+            return retrievalService.retrieveForChat(session.getKbId(), userId, sessionId, question, topK);
+        }
+        return retrievalService.retrieveForChat(session.getKbId(), userId, sessionId, question, topK,
+                strategy.mode(), strategy.rerank());
+    }
+
+    private record ChatRetrievalStrategy(RetrievalMode mode, Boolean rerank) {
     }
 
     private List<ChatTurn> loadHistory(Long sessionId) {

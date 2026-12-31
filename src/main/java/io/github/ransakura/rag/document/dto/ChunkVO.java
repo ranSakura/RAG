@@ -8,7 +8,9 @@ import java.time.OffsetDateTime;
 public record ChunkVO(
         Long id,
         Integer chunkIndex,
+        Integer paragraphNo,
         String content,
+        String parentContent,
         Integer tokenCount,
         String sectionPath,
         Integer pageNo,
@@ -19,7 +21,9 @@ public record ChunkVO(
         return new ChunkVO(
                 chunk.getId(),
                 chunk.getChunkIndex(),
+                chunk.getParagraphNo(),
                 chunk.getContent(),
+                chunk.getParentContent(),
                 chunk.getTokenCount(),
                 chunk.getSectionPath(),
                 chunk.getPageNo(),

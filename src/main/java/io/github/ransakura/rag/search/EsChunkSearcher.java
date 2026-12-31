@@ -106,6 +106,8 @@ public class EsChunkSearcher {
                     chunkIndex,
                     textValue(source.get("documentName")),
                     textValue(source.get("content")),
+                    textValue(source.get("parentContent")),
+                    intValue(source.get("paragraphNo")),
                     textValue(source.get("sectionPath")),
                     intValue(source.get("pageNo")),
                     hit.path("_score").asDouble(0.0)

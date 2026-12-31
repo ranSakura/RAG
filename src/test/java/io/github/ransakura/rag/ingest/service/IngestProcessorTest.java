@@ -4,10 +4,13 @@ import io.github.ransakura.rag.document.chunk.TextChunk;
 import io.github.ransakura.rag.document.chunk.TextChunker;
 import io.github.ransakura.rag.document.entity.Chunk;
 import io.github.ransakura.rag.document.entity.Document;
+import io.github.ransakura.rag.document.entity.DocumentVersion;
 import io.github.ransakura.rag.document.mapper.DocumentMapper;
+import io.github.ransakura.rag.document.mapper.DocumentVersionMapper;
 import io.github.ransakura.rag.document.parse.DocumentParser;
 import io.github.ransakura.rag.document.parse.ParsedBlock;
 import io.github.ransakura.rag.document.service.ChunkStoreService;
+import io.github.ransakura.rag.document.service.DocumentSummaryService;
 import io.github.ransakura.rag.document.storage.FileStorage;
 import io.github.ransakura.rag.embedding.EmbeddingService;
 import io.github.ransakura.rag.ingest.entity.IngestTask;
@@ -31,6 +34,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -43,6 +47,8 @@ class IngestProcessorTest {
     private IngestTaskMapper ingestTaskMapper;
     @Mock
     private DocumentMapper documentMapper;
+    @Mock
+    private DocumentVersionMapper documentVersionMapper;
     @Mock
     private FileStorage fileStorage;
     @Mock
@@ -57,6 +63,8 @@ class IngestProcessorTest {
     private EsChunkIndexer esChunkIndexer;
     @Mock
     private IngestLifecycleService ingestLifecycleService;
+    @Mock
+    private DocumentSummaryService documentSummaryService;
 
     @InjectMocks
     private IngestProcessor processor;
@@ -87,22 +95,26 @@ class IngestProcessorTest {
         when(fileStorage.read("kb/doc.md")).thenReturn("hello".getBytes(StandardCharsets.UTF_8));
         when(documentParser.parse(eq("md"), any(byte[].class)))
                 .thenReturn(List.of(new ParsedBlock("hello", "H1", null)));
-        when(textChunker.chunk(anyList()))
+        when(textChunker.chunk(anyList(), any(), any(), any()))
                 .thenReturn(List.of(new TextChunk("hello", "H1", null, 1)));
         when(embeddingService.embedAll(anyList())).thenReturn(List.of(new float[]{0.1f, 0.2f}));
         when(chunkStoreService.replaceChunks(eq(100L), eq(10L), anyList())).thenReturn(List.of(chunk));
+        when(documentSummaryService.summarize(eq(document), anyList())).thenReturn("摘要");
 
         processor.process(new IngestMessage(1L, 10L, 100L, 0, "trace"));
 
         verify(fileStorage).read("kb/doc.md");
         verify(documentParser).parse(eq("md"), any(byte[].class));
-        verify(textChunker).chunk(anyList());
+        verify(textChunker).chunk(anyList(), any(), any(), any());
         verify(embeddingService).embedAll(List.of("hello"));
         verify(chunkStoreService).replaceChunks(eq(100L), eq(10L), anyList());
         verify(esChunkIndexer).deleteByDocument(10L);
         verify(esChunkIndexer).indexChunks(eq(document), eq(List.of(chunk)), anyList());
-        verify(ingestLifecycleService).completeSuccess(eq(1L), eq(10L), eq(1), eq(1), any(LocalDateTime.class));
-        verify(ingestLifecycleService, never()).markFailed(anyLong(), anyLong(), anyInt(), anyString(),
+        verify(ingestLifecycleService).completeSuccess(eq(1L), eq(10L), isNull(), eq("摘要"),
+                eq(1), eq(1), any(LocalDateTime.class));
+        verify(ingestLifecycleService, never()).completeSuccess(anyLong(), anyLong(), anyInt(),
+                anyInt(), any(LocalDateTime.class));
+        verify(ingestLifecycleService, never()).markFailed(anyLong(), anyLong(), any(), anyInt(), anyString(),
                 any(LocalDateTime.class));
     }
 
@@ -117,17 +129,17 @@ class IngestProcessorTest {
         when(fileStorage.read("kb/doc.md")).thenReturn("hello".getBytes(StandardCharsets.UTF_8));
         when(documentParser.parse(eq("md"), any(byte[].class)))
                 .thenReturn(List.of(new ParsedBlock("hello", null, null)));
-        when(textChunker.chunk(anyList()))
+        when(textChunker.chunk(anyList(), any(), any(), any()))
                 .thenReturn(List.of(new TextChunk("hello", null, null, 1)));
         when(embeddingService.embedAll(anyList())).thenThrow(new IllegalStateException("provider down"));
 
         processor.process(new IngestMessage(1L, 10L, 100L, 0, "trace"));
 
         verify(esChunkIndexer).deleteByDocument(10L);
-        verify(ingestLifecycleService).markFailed(eq(1L), eq(10L), eq(1),
+        verify(ingestLifecycleService).markFailed(eq(1L), eq(10L), isNull(), eq(1),
                 contains("provider down"), any(LocalDateTime.class));
-        verify(ingestLifecycleService, never()).completeSuccess(anyLong(), anyLong(), anyInt(), anyInt(),
-                any(LocalDateTime.class));
+        verify(ingestLifecycleService, never()).completeSuccess(anyLong(), anyLong(), any(),
+                any(), anyInt(), anyInt(), any(LocalDateTime.class));
     }
 
     private IngestTask task() {

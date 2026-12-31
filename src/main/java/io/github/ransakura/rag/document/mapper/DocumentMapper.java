@@ -42,6 +42,36 @@ public interface DocumentMapper extends BaseMapper<Document> {
 
     @Update("""
             UPDATE kb_document
+            SET status = 'READY', active_version_id = #{versionId}, summary = #{summary},
+                chunk_count = #{chunkCount}, retry_count = #{retryCount},
+                indexed_at = #{now}, error_message = NULL, updated_at = #{now}
+            WHERE id = #{documentId} AND status NOT IN ('DELETING', 'DELETED')
+            """)
+    int markReadyWithVersion(@Param("documentId") Long documentId,
+                             @Param("versionId") Long versionId,
+                             @Param("summary") String summary,
+                             @Param("chunkCount") int chunkCount,
+                             @Param("retryCount") int retryCount,
+                             @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE kb_document
+            SET file_name = #{fileName}, file_ext = #{fileExt}, mime_type = #{mimeType},
+                file_size = #{fileSize}, file_sha256 = #{fileSha256}, storage_key = #{storageKey},
+                updated_at = #{now}
+            WHERE id = #{documentId} AND status NOT IN ('DELETING', 'DELETED')
+            """)
+    int updateFileMetadata(@Param("documentId") Long documentId,
+                           @Param("fileName") String fileName,
+                           @Param("fileExt") String fileExt,
+                           @Param("mimeType") String mimeType,
+                           @Param("fileSize") long fileSize,
+                           @Param("fileSha256") String fileSha256,
+                           @Param("storageKey") String storageKey,
+                           @Param("now") LocalDateTime now);
+
+    @Update("""
+            UPDATE kb_document
             SET status = 'FAILED', retry_count = #{retryCount}, error_message = #{errorMessage},
                 updated_at = #{now}
             WHERE id = #{documentId} AND status NOT IN ('DELETING', 'DELETED')

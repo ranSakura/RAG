@@ -38,6 +38,10 @@ public class Document {
 
     private Integer chunkCount;
 
+    private String summary;
+
+    private Long activeVersionId;
+
     private Long createdBy;
 
     @TableField(fill = FieldFill.INSERT)

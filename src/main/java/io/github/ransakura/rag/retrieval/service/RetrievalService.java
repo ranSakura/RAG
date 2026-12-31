@@ -64,6 +64,13 @@ public class RetrievalService {
         return doRetrieve(kbId, userId, request, sessionId, true);
     }
 
+    /** 问答入口可显式选择向量/混合检索以及是否重排，用于前端切换和评测对比。 */
+    public RetrievalOutcome retrieveForChat(Long kbId, Long userId, Long sessionId, String question, int topK,
+                                           RetrievalMode mode, Boolean rerank) {
+        RetrievalRequest request = new RetrievalRequest(question, topK, mode, rerank);
+        return doRetrieve(kbId, userId, request, sessionId, true);
+    }
+
     private RetrievalOutcome doRetrieve(Long kbId, Long userId, RetrievalRequest request,
                                         Long sessionId, boolean forChat) {
         long startedAt = System.nanoTime();
@@ -231,7 +238,9 @@ public class RetrievalService {
     private RetrievalHit toRetrievalHit(int refNo, EsChunkHit hit, double score) {
         String chunkId = hit.documentId() + ":" + hit.chunkIndex();
         return new RetrievalHit(refNo, chunkId, hit.documentId(), hit.documentName(),
-                hit.chunkIndex(), hit.sectionPath(), hit.pageNo(), hit.content(), score);
+                hit.chunkIndex(), hit.sectionPath(), hit.pageNo(), hit.content(),
+                hit.parentContent() == null ? hit.content() : hit.parentContent(),
+                hit.paragraphNo(), score);
     }
 
     private long elapsedMillis(long startedAt) {

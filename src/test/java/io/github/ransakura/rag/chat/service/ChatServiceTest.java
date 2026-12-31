@@ -25,6 +25,7 @@ import io.github.ransakura.rag.embedding.ModelProviderException;
 import io.github.ransakura.rag.observability.RagMetrics;
 import io.github.ransakura.rag.retrieval.dto.RetrievalHit;
 import io.github.ransakura.rag.retrieval.dto.RetrievalResponse;
+import io.github.ransakura.rag.retrieval.enums.RetrievalMode;
 import io.github.ransakura.rag.retrieval.service.RetrievalOutcome;
 import io.github.ransakura.rag.retrieval.service.RetrievalService;
 import org.junit.jupiter.api.BeforeEach;
@@ -216,6 +217,42 @@ class ChatServiceTest {
         assertEquals(ErrorCode.MODEL_PROVIDER_ERROR, exception.getErrorCode());
         verify(chatMessageMapper).insert(any(ChatMessage.class));
         verify(chatClient, never()).stream(any(), any(), any());
+    }
+
+    @Test
+    void shouldUseExplicitRetrievalStrategyWhenRequested() {
+        stubAskContext();
+        when(chatMessageMapper.selectRecentSuccessful(9L, 8)).thenReturn(List.of());
+        when(retrievalService.retrieveForChat(5L, 7L, 9L, "问题", 5,
+                RetrievalMode.HYBRID, true)).thenReturn(groundedOutcome());
+        when(chatClient.name()).thenReturn("mock");
+        when(chatClient.stream(any(ChatCompletionRequest.class), any(ChatStreamControl.class), any()))
+                .thenAnswer(invocation -> {
+                    @SuppressWarnings("unchecked")
+                    Consumer<String> onDelta = (Consumer<String>) invocation.getArgument(2);
+                    onDelta.accept("回答 [1]");
+                    return new ChatCompletionResult("回答 [1]", 10, 5, "test-model");
+                });
+
+        ChatAskResponse response = chatService.ask(9L, 7L,
+                new ChatAskRequest("问题", null, "HYBRID_RERANK", null));
+
+        assertEquals("回答 [1]", response.answer());
+        verify(retrievalService).retrieveForChat(5L, 7L, 9L, "问题", 5,
+                RetrievalMode.HYBRID, true);
+        verify(retrievalService, never()).retrieveForChat(5L, 7L, 9L, "问题", 5);
+    }
+
+    @Test
+    void shouldRejectUnknownExplicitRetrievalStrategyBeforeSavingQuestion() {
+        when(chatSessionService.requireOwned(9L, 7L)).thenReturn(session);
+
+        BizException exception = assertThrows(BizException.class,
+                () -> chatService.ask(9L, 7L, new ChatAskRequest("问题", null, "KEYWORD", null)));
+
+        assertEquals(ErrorCode.PARAM_ERROR, exception.getErrorCode());
+        verify(chatMessageMapper, never()).insert(any(ChatMessage.class));
+        verifyNoInteractions(retrievalService, chatClient);
     }
 
     @Test

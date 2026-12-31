@@ -219,6 +219,8 @@ public class EsChunkIndexer {
                 .put("dims", embeddingProperties.getDimensions())
                 .put("index", true)
                 .put("similarity", "cosine");
+        propertiesNode.putObject("parentContent").put("type", "text").put("index", false);
+        propertiesNode.putObject("paragraphNo").put("type", "integer");
         propertiesNode.putObject("sectionPath").put("type", "keyword");
         propertiesNode.putObject("pageNo").put("type", "integer");
         propertiesNode.putObject("tokenCount").put("type", "integer");
@@ -237,6 +239,8 @@ public class EsChunkIndexer {
         body.put("chunkIndex", chunk.getChunkIndex());
         body.put("documentName", document.getFileName());
         body.put("content", chunk.getContent());
+        body.put("parentContent", chunk.getParentContent());
+        body.put("paragraphNo", chunk.getParagraphNo());
         ArrayNode embedding = body.putArray("contentEmbedding");
         for (float value : vector) {
             embedding.add(value);

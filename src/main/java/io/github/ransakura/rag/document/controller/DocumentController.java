@@ -6,13 +6,18 @@ import io.github.ransakura.rag.common.error.ErrorCode;
 import io.github.ransakura.rag.common.web.PageResult;
 import io.github.ransakura.rag.common.web.Result;
 import io.github.ransakura.rag.document.dto.ChunkVO;
+import io.github.ransakura.rag.document.dto.DocumentFileContent;
 import io.github.ransakura.rag.document.dto.DocumentUploadResponse;
 import io.github.ransakura.rag.document.dto.DocumentVO;
+import io.github.ransakura.rag.document.dto.DocumentVersionVO;
 import io.github.ransakura.rag.document.service.DocumentService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -65,10 +70,53 @@ public class DocumentController {
         return Result.success(documentService.listChunks(documentId, requireUser(authUser).id(), page, size));
     }
 
+    @PostMapping(value = "/documents/{documentId}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<DocumentUploadResponse> uploadVersion(@AuthenticationPrincipal AuthUser authUser,
+                                                        @PathVariable Long documentId,
+                                                        @RequestPart("file") MultipartFile file) {
+        return Result.success(documentService.uploadVersion(documentId, requireUser(authUser).id(), file));
+    }
+
+    @GetMapping("/documents/{documentId}/versions")
+    public Result<java.util.List<DocumentVersionVO>> versions(@AuthenticationPrincipal AuthUser authUser,
+                                                               @PathVariable Long documentId) {
+        return Result.success(documentService.listVersions(documentId, requireUser(authUser).id()));
+    }
+
+    @PostMapping("/documents/{documentId}/versions/{versionId}/rollback")
+    public Result<DocumentUploadResponse> rollback(@AuthenticationPrincipal AuthUser authUser,
+                                                   @PathVariable Long documentId,
+                                                   @PathVariable Long versionId) {
+        return Result.success(documentService.rollback(documentId, versionId, requireUser(authUser).id()));
+    }
+
+    @GetMapping("/documents/{documentId}/file")
+    public ResponseEntity<byte[]> file(@AuthenticationPrincipal AuthUser authUser,
+                                       @PathVariable Long documentId) {
+        DocumentFileContent content = documentService.readContent(documentId, requireUser(authUser).id());
+        MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        if (content.mimeType() != null && !content.mimeType().isBlank()) {
+            mediaType = MediaType.parseMediaType(content.mimeType());
+        } else if ("pdf".equals(content.fileExt())) {
+            mediaType = MediaType.APPLICATION_PDF;
+        } else if ("txt".equals(content.fileExt()) || "md".equals(content.fileExt())) {
+            mediaType = new MediaType("text", "plain", java.nio.charset.StandardCharsets.UTF_8);
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(mediaType);
+        headers.setContentDisposition(ContentDisposition.inline()
+                .filename(content.fileName(), java.nio.charset.StandardCharsets.UTF_8).build());
+        return ResponseEntity.ok().headers(headers).body(content.content());
+    }
+
     @PostMapping("/documents/{documentId}/reindex")
     public Result<DocumentUploadResponse> reindex(@AuthenticationPrincipal AuthUser authUser,
-                                                  @PathVariable Long documentId) {
-        return Result.success(documentService.reindex(documentId, requireUser(authUser).id()));
+                                                  @PathVariable Long documentId,
+                                                  @RequestParam(required = false) Integer chunkSize,
+                                                  @RequestParam(required = false) Integer chunkOverlap,
+                                                  @RequestParam(required = false) Integer parentSize) {
+        return Result.success(documentService.reindex(documentId, requireUser(authUser).id(),
+                chunkSize, chunkOverlap, parentSize));
     }
 
     @DeleteMapping("/documents/{documentId}")

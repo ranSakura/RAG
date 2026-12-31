@@ -17,7 +17,7 @@ public class EsRetrievalQueryBuilder {
 
     private static final List<String> SOURCE_FIELDS = List.of(
             "chunkId", "kbId", "documentId", "chunkIndex", "documentName", "content",
-            "sectionPath", "pageNo", "tokenCount");
+            "parentContent", "paragraphNo", "sectionPath", "pageNo", "tokenCount");
 
     private final ObjectMapper objectMapper;
 

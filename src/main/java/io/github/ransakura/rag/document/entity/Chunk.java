@@ -16,7 +16,9 @@ public class Chunk {
     private Long kbId;
     private Long documentId;
     private Integer chunkIndex;
+    private Integer paragraphNo;
     private String content;
+    private String parentContent;
     private String contentHash;
     private Integer tokenCount;
     private String sectionPath;

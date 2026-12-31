@@ -32,7 +32,9 @@ class EsRetrievalQueryBuilderTest {
         assertEquals(1L, ids.get(0).asLong());
         assertEquals(2L, ids.get(1).asLong());
         assertTrue(query.path("_source").isArray());
-        assertEquals(9, query.path("_source").size());
+        assertEquals(11, query.path("_source").size());
+        assertTrue(query.path("_source").toString().contains("parentContent"));
+        assertTrue(query.path("_source").toString().contains("paragraphNo"));
     }
 
     @Test

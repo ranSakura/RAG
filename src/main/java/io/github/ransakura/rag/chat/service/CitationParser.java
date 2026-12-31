@@ -57,9 +57,22 @@ public final class CitationParser {
                     hit.documentId(),
                     hit.documentName(),
                     hit.sectionPath(),
-                    hit.pageNo()
+                    hit.pageNo(),
+                    hit.paragraphNo(),
+                    quote(hit.content())
             ));
         }
         return List.copyOf(citations);
+    }
+
+    private static String quote(String content) {
+        if (content == null) {
+            return null;
+        }
+        String normalized = content.replaceAll("\\s+", " ").trim();
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        return normalized.length() <= 160 ? normalized : normalized.substring(0, 160) + "…";
     }
 }

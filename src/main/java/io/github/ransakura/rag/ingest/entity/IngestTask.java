@@ -18,7 +18,15 @@ public class IngestTask {
 
     private Long documentId;
 
+    private Long versionId;
+
     private Long kbId;
+
+    private Integer chunkSize;
+
+    private Integer chunkOverlap;
+
+    private Integer parentSize;
 
     private String status;
 

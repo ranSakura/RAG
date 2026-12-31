@@ -7,11 +7,14 @@ import io.github.ransakura.rag.document.chunk.TextChunk;
 import io.github.ransakura.rag.document.chunk.TextChunker;
 import io.github.ransakura.rag.document.entity.Chunk;
 import io.github.ransakura.rag.document.entity.Document;
+import io.github.ransakura.rag.document.entity.DocumentVersion;
 import io.github.ransakura.rag.document.enums.DocumentStatus;
 import io.github.ransakura.rag.document.mapper.DocumentMapper;
+import io.github.ransakura.rag.document.mapper.DocumentVersionMapper;
 import io.github.ransakura.rag.document.parse.DocumentParser;
 import io.github.ransakura.rag.document.parse.ParsedBlock;
 import io.github.ransakura.rag.document.service.ChunkStoreService;
+import io.github.ransakura.rag.document.service.DocumentSummaryService;
 import io.github.ransakura.rag.document.storage.FileStorage;
 import io.github.ransakura.rag.embedding.EmbeddingService;
 import io.github.ransakura.rag.ingest.entity.IngestTask;
@@ -36,6 +39,7 @@ public class IngestProcessor {
 
     private final IngestTaskMapper ingestTaskMapper;
     private final DocumentMapper documentMapper;
+    private final DocumentVersionMapper documentVersionMapper;
     private final FileStorage fileStorage;
     private final DocumentParser documentParser;
     private final TextChunker textChunker;
@@ -43,6 +47,7 @@ public class IngestProcessor {
     private final ChunkStoreService chunkStoreService;
     private final EsChunkIndexer esChunkIndexer;
     private final IngestLifecycleService ingestLifecycleService;
+    private final DocumentSummaryService documentSummaryService;
 
     public void process(IngestMessage message) {
         if (message == null || message.getTaskId() == null) {
@@ -72,15 +77,21 @@ public class IngestProcessor {
                 throw new BizException(ErrorCode.CONFLICT, "统计任务与文档所属知识库不一致");
             }
 
+            DocumentVersion version = task.getVersionId() == null
+                    ? null : documentVersionMapper.selectById(task.getVersionId());
+            String storageKey = version == null ? document.getStorageKey() : version.getStorageKey();
+            String fileExt = version == null ? document.getFileExt() : version.getFileExt();
+
             markStage(documentId, DocumentStatus.PARSING);
-            byte[] bytes = fileStorage.read(document.getStorageKey());
-            List<ParsedBlock> blocks = documentParser.parse(document.getFileExt(), bytes);
+            byte[] bytes = fileStorage.read(storageKey);
+            List<ParsedBlock> blocks = documentParser.parse(fileExt, bytes);
             if (blocks.isEmpty()) {
                 throw new BizException(ErrorCode.DOCUMENT_PROCESS_FAILED, "未能从文档中提取文本");
             }
 
             markStage(documentId, DocumentStatus.CHUNKING);
-            List<TextChunk> chunks = textChunker.chunk(blocks);
+            List<TextChunk> chunks = textChunker.chunk(blocks,
+                    task.getChunkSize(), task.getChunkOverlap(), task.getParentSize());
             if (chunks.isEmpty()) {
                 throw new BizException(ErrorCode.DOCUMENT_PROCESS_FAILED, "文档切块结果为空");
             }
@@ -94,9 +105,11 @@ public class IngestProcessor {
                     document.getKbId(), documentId, chunks);
             esChunkIndexer.deleteByDocument(documentId);
             esChunkIndexer.indexChunks(document, storedChunks, vectors);
+            String summary = documentSummaryService.summarize(document, chunks);
 
             ingestLifecycleService.completeSuccess(
-                    task.getId(), documentId, storedChunks.size(), attempt, TimeUtils.now());
+                    task.getId(), documentId, task.getVersionId(), summary,
+                    storedChunks.size(), attempt, TimeUtils.now());
             log.info("文档入库成功: taskId={}, documentId={}, chunks={}, attempt={}",
                     task.getId(), documentId, storedChunks.size(), attempt);
         } catch (Exception ex) {
@@ -106,7 +119,8 @@ public class IngestProcessor {
                     task.getId(), documentId, attempt, ex);
             cleanupIndex(documentId);
             try {
-                ingestLifecycleService.markFailed(task.getId(), documentId, attempt, reason, TimeUtils.now());
+                ingestLifecycleService.markFailed(task.getId(), documentId, task.getVersionId(),
+                        attempt, reason, TimeUtils.now());
             } catch (Exception stateEx) {
                 log.error("记录入库失败状态时发生异常: taskId={}, documentId={}",
                         task.getId(), documentId, stateEx);

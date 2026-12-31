@@ -47,6 +47,25 @@ class TextChunkerTest {
     }
 
     @Test
+    void shouldGroupChildrenAcrossBlocksIntoSharedParent() {
+        TextChunker chunker = chunker(10, 0, 30);
+
+        List<TextChunk> chunks = chunker.chunk(List.of(
+                new ParsedBlock("0123456789", "第二章", 1),
+                new ParsedBlock("abcdefghij", "第三章", 2)));
+
+        assertEquals(2, chunks.size());
+        assertEquals("0123456789", chunks.get(0).content());
+        assertEquals("abcdefghij", chunks.get(1).content());
+        assertEquals("0123456789\n\nabcdefghij", chunks.get(0).parentContent());
+        assertEquals(chunks.get(0).parentContent(), chunks.get(1).parentContent());
+        assertEquals(1, chunks.get(0).pageNo());
+        assertEquals(2, chunks.get(1).pageNo());
+        assertEquals(1, chunks.get(0).paragraphNo());
+        assertEquals(2, chunks.get(1).paragraphNo());
+    }
+
+    @Test
     void shouldEstimateTokensForChineseAndEnglish() {
         TextChunker chunker = chunker(100, 10);
 
@@ -60,6 +79,14 @@ class TextChunkerTest {
         ChunkingProperties properties = new ChunkingProperties();
         properties.setSize(size);
         properties.setOverlap(overlap);
+        return new TextChunker(properties);
+    }
+
+    private TextChunker chunker(int size, int overlap, int parentSize) {
+        ChunkingProperties properties = new ChunkingProperties();
+        properties.setSize(size);
+        properties.setOverlap(overlap);
+        properties.setParentSize(parentSize);
         return new TextChunker(properties);
     }
 }

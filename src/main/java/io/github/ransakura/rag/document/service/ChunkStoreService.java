@@ -31,7 +31,9 @@ public class ChunkStoreService {
             entity.setKbId(kbId);
             entity.setDocumentId(documentId);
             entity.setChunkIndex(i);
+            entity.setParagraphNo(chunk.paragraphNo());
             entity.setContent(chunk.content());
+            entity.setParentContent(chunk.parentContent());
             entity.setContentHash(sha256(chunk.content()));
             entity.setTokenCount(chunk.tokenCount());
             entity.setSectionPath(chunk.sectionPath());

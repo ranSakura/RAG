@@ -814,7 +814,7 @@ data:{"assistantMessageId":34,"usage":{"promptTokens":0,"completionTokens":0},"l
 
 ## 8. 配置项与行为
 
-完整环境变量表见 [README §8](../README.md#8-配置项)；与 API 行为直接相关的项如下（均可通过 `.env` 覆盖，未列出的使用 `application.yml` 默认值）。
+完整环境变量表见 [README §6 配置](../README.md#6-配置)；与 API 行为直接相关的项如下（均可通过 `.env` 覆盖，未列出的使用 `application.yml` 默认值）。
 
 ### 8.1 检索
 
@@ -949,7 +949,7 @@ curl -s "$BASE/api/v1/chat-sessions/$SESSION/messages?page=1&size=20" \
 | 集成测试 | `.\mvnw.cmd -s ..\.tmp\mvn-settings.xml verify -Pintegration`；Windows 本机需先设 `DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine` | 12 个 Testcontainers 测试（2 类）：`IntegrationFlowIT` 10、`FailureRecoveryIT` 2；真实 MySQL / RabbitMQ / Elasticsearch，覆盖入库、检索、非流式/SSE 问答、拒答、reindex、删除、失败恢复与重复 MQ 幂等 |
 | Day 3 验收 | `python -X utf8 scripts/day3-acceptance-test.py` | 14 项：HYBRID / VECTOR 检索、来源字段、`refNo` / `topK`、相关章节、非法 `topK`、私有库非所有者 `4030` |
 | Day 4 验收 | `python -X utf8 scripts/day4-acceptance-test.py` | 27 项：会话、权限（同步 `4030` JSON、他人会话 `4030`）、空白问题 `4001`、非流式回答与引用、多轮历史、默认 SSE、显式 `stream=true`、SSE 事件与落库一致、空库拒答（非流式 + SSE） |
-| 回归 | Day 1 / Day 2 脚本见 [README §6.2](../README.md#62-验收脚本) | Day 2 的入库 / 索引 / 删除是检索与对话的数据前提 |
+| 回归 | Day 1 / Day 2 脚本见 [README](../README.md) | Day 2 的入库 / 索引 / 删除是检索与对话的数据前提 |
 | 分词器 A/B 评测 | `python -X utf8 scripts/eval_analyzer.py run --label ik`（需已有基线状态，详见 [evaluation-report.md](evaluation-report.md)） | 20 docs × 30 queries；BM25 / API HYBRID / API VECTOR 的 Hit@5 / Recall@5 / MRR；cjk 基线 vs IK 8.11.4（合成集，不测答案质量） |
 | Day 5 固定集评测 | `python -X utf8 scripts/eval_rag.py run --mode VECTOR --label full-vector-v1`；另见 `HYBRID`、`HYBRID_RERANK` 与 `--with-answers` 命令 | 60 题（30 single / 12 multi / 14 unanswerable / 4 permission）；检索 Hit@5 / Recall@5 / MRR；带答案时 citation_precision、answerable coverage、拒答、延迟、usage；方法/限制见 [day5-report.md](day5-report.md) |
 

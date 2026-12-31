@@ -1,4 +1,6 @@
-# 简历项目素材（RAG 知识库 · Day 1–Day 5 完成版）
+# 简历项目素材（RAG 知识库 · 历史版，Day 1–Day 5 完成时口径）
+
+> **历史版本提示（2026-12-30 更新）**：本文档反映 `4c2b62b` 之前的简历素材口径，仍写有 88 单测、Rerank 未做答案评测、`kb_retrieval_log` 未写入等旧状态。最新的 Rerank/grounding 闭环、可观测性、100 单测 + 12 集成测试和面试问答请以 [project-overview-and-interview.md](project-overview-and-interview.md) 与 [README](../README.md) 为准；本文保留作为历史对照。
 
 > 用途：把项目写进简历、准备 30 秒/90 秒自述和面试追问。  
 > **当前完成到 Day 5（2026-12-30）**：Day 1 工程底座、JWT 认证、知识库与文档上传；Day 2 RabbitMQ 异步入库、Tika/PDFBox 解析、600/80 切块、Embedding、MySQL chunk + Elasticsearch 索引、发布/恢复补偿；Day 3 BM25 + kNN + RRF 混合检索（READY 过滤、可选 Rerank 接口默认关闭）；Day 4 会话/消息持久化、引用标注与无证据拒答、多轮历史、非流式与 SSE 流式回答；2026-12-30 完成真实模型接入、IK 8.11.4 分词器 A/B、固定 60 题 Day 5 评测、Testcontainers 集成测试 12 个和 CI 工作流。**仍不是生产级完整 RAG：人工语义评估、Rerank 答案评测、`kb_retrieval_log` 写入、并发/容量压测仍未完成。**  

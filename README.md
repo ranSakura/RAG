@@ -1,4 +1,4 @@
-# RAG 知识库后端（Java / Spring Boot + Vue 3）
+﻿# RAG 知识库后端（Java / Spring Boot + Vue 3）
 
 > 文档异步入库，支持版本快照与回滚、父子切片、BM25 + kNN + RRF 混合检索、可选 Rerank、带可回溯引用的多轮流式问答；配套 Vue 3 查看台与自动评测脚本。
 
@@ -12,22 +12,67 @@
 - **Vue 3 查看台**：覆盖登录、知识库、文档上传/版本/摘要/切片、PDF 与文本文档预览、检索结果、问答和引用跳转。
 - **自动评测**：从真实文档自动生成问题，比较不同切片参数和检索策略的 Hit@5、答案准确率与 token 成本，输出可复现报告。
 
-## 1. 主链路
+## 1. 架构与主链路
 
-```text
-文档上传 / 新版本 / 回滚
-        │
-        ▼
-kb_document_version + 本地文件
-        │  事务提交后投递 MQ
-        ▼
-解析（Tika / PDFBox） → 父子切片 → Embedding → Elasticsearch
-        │
-        ▼
-生成摘要、写入版本状态、激活版本，文档进入 READY
+### 1.1 组件架构
 
-检索：query → BM25 + kNN → RRF → 可选 Rerank → topK + grounded
-问答：历史 + 检索结果（子块命中 + 父块上下文）→ LLM → [n] 引用校验 → 落库
+```mermaid
+flowchart LR
+    U["用户 / 浏览器"] --> FE["Vue 3 + Vite + PDF.js 查看台"]
+    FE -->|"JWT + REST / SSE"| API["Spring Boot 3.2 API"]
+    API --> AU["认证 / 知识库 owner·visibility"]
+    API --> DS["DocumentService"]
+    DS --> FS["本地文件"]
+    DS --> DB["MySQL 8"]
+    DS -->|"afterCommit 投递"| MQ["RabbitMQ 文档入库队列"]
+    MQ --> IP["IngestProcessor"]
+    IP --> PA["解析 / 父子切块"]
+    PA --> EM["Embedding"]
+    IP --> ES["Elasticsearch 8"]
+    IP --> SM["LLM 摘要 / 抽取式回退"]
+    SM --> DB
+    API --> RS["RetrievalService"]
+    RS --> ES
+    RS --> RR["RRF / 可选 Rerank / grounding"]
+    RR --> CS["ChatService / Prompt"]
+    CS --> LLM["DeepSeek / Mock LLM"]
+    CS --> DB
+    CS --> SSE["SSE：delta / citations / done"] --> FE
+```
+
+### 1.2 核心时序
+
+```mermaid
+sequenceDiagram
+    actor U as 用户
+    participant FE as 查看台
+    participant API as Spring Boot API
+    participant DB as MySQL
+    participant MQ as RabbitMQ
+    participant ING as IngestProcessor
+    participant ES as Elasticsearch
+    participant LLM as LLM
+
+    U->>FE: 上传文档 / 上传新版本 / 回滚
+    FE->>API: POST /documents（JWT）
+    API->>DB: 创建文档、版本与入库任务
+    API->>MQ: 事务提交后投递入库消息
+    API-->>FE: 返回 PENDING，前端轮询文档状态
+    MQ->>ING: claim 任务
+    ING->>ING: 解析、父子切片、Embedding
+    ING->>ES: 删除旧 chunks 后批量索引新 chunks
+    ING->>LLM: 生成摘要（失败回退抽取式）
+    ING->>DB: 事务标记版本 READY 并激活 activeVersionId
+    U->>FE: 提问
+    FE->>API: 发起 SSE 问答
+    API->>ES: BM25 + kNN 召回
+    API->>API: RRF 融合 + 可选 Rerank + grounding
+    alt grounding 通过
+        API->>LLM: 携带父块上下文的 Prompt
+        API-->>FE: delta → citations → done
+    else 无依据
+        API-->>FE: 固定拒答（不调用 LLM）
+    end
 ```
 
 ## 2. 功能说明
@@ -56,7 +101,7 @@ kb_document_version + 本地文件
 - 会话归属于用户；消息按顺序持久化，提问会携带最近 3 轮、估算不超过 800 token 的历史。
 - 提问前先检索当前知识库；无足够依据时返回固定拒答，不调用 LLM。回答过程中的检索与生成失败不会写入助手消息。
 - 默认返回 SSE 流，事件顺序为：`delta`（增量文本）→ `citations`（引用列表）→ `done`（助手消息 ID、usage、耗时）；流建立后的错误以 `error` 事件返回。加 `?stream=false` 可获得普通 JSON 响应。
-- 每轮请求可指定检索模式：`VECTOR`、`HYBRID` 或 `HYBRID_RERANK`（等价于 HYBRID + Rerank）；`rerank` 未传时沿用服务端配置。
+- 每轮请求可指定检索模式：`VECTOR`、`HYBRID` 或 `HYBRID_RERANK`（等价于 HYBRID + Rerank）；`mode` 和 `rerank` 都不传时沿用服务端配置；显式传了 `mode` 但未传 `rerank` 时，`HYBRID_RERANK` 开启 Rerank，`VECTOR`/`HYBRID` 不开启。直接调用检索接口时 `mode` 枚举只有 `VECTOR`/`HYBRID`，Rerank 用单独的 `rerank=true` 开启。
 - 回答中的 `[n]` 会校验并映射为 citation。citation 字段：`refNo`、`chunkId`、`documentId`、`documentName`、`sectionPath`、`pageNo`、`paragraphNo`、`quote`。引用号用于展示和定位，不代表对答案事实正确性的保证。
 
 ### 2.4 Vue 3 查看台
@@ -100,6 +145,44 @@ kb_document_version + 本地文件
 - `HYBRID_RERANK` 需要服务端启用 Rerank 并配置可用服务。
 - 仓库同时保留固定 60 题评测脚本和数据（`scripts/eval_rag.py`、`eval/rag/corpus/`、`eval/rag/results/`），用于固定集对比；本 README 的最新结果来自上述自动评测。
 
+## 固定 60 题评测结果
+
+固定评测集由 60 题组成：30 道单文档题、12 道多文档题、14 道不可回答题和 4 道权限检查。它与 8 题自动生成评测是两套不同资产。固定集由 `scripts/eval_rag.py` 运行，TopK=5：
+
+| 检索策略 | Hit@5 | Recall@5 | MRR |
+| --- | ---: | ---: | ---: |
+| VECTOR | 0.690 | 0.607 | 0.493 |
+| HYBRID | 0.833 | 0.762 | 0.587 |
+| HYBRID + Rerank | 0.905 | 0.798 | 0.721 |
+
+- 在固定集的 Rerank 答案评测中，42/42 道可回答题生成了带引用的回答，14 道不可回答题带引用为 0，4/4 权限检查通过，grounding accuracy 为 1.0；citation precision 0.248、coverage 0.798。引用号只校验 `[n]` 是否存在于本次检索命中，不代表逐句语义蕴含，不能把“有引用”理解为事实核验。
+- 固定 60 题是小规模人工集，不能外推为生产 SLO；启用 Rerank 会增加一次外部调用，延迟与成本区间应结合自动评测一起看。
+
+## 数据模型
+
+MySQL 共 9 张表，Flyway V1–V3 管理；不在数据库层定义物理外键，关联一致性由应用层维护：
+
+| 表 | 作用 | 关键字段/约束 |
+| --- | --- | --- |
+| `kb_user` | 用户账号 | `username` 唯一、`password_hash`（BCrypt） |
+| `kb_knowledge_base` | 知识库 | `owner_id`、`visibility`（PRIVATE/PUBLIC） |
+| `kb_document` | 文档当前状态与当前文件 | `status`、`storage_key`、`chunk_count`、`summary`、`active_version_id`、`file_sha256` |
+| `kb_document_version` | 文件级版本快照 | `document_id`、`version_no`、`storage_key`、`status`、`chunk_count`、`summary`、`activated_at` |
+| `kb_chunk` | 子块与父块上下文 | `document_id`、`chunk_index`、`paragraph_no`、`content`、`parent_content`、`token_count`、`section_path`、`page_no`；`(document_id, chunk_index)` 唯一 |
+| `kb_ingest_task` | 异步入库任务 | `document_id`、`version_id`、`status`、`attempt`、`max_attempts`、`publish_attempts`、`chunk_size`、`chunk_overlap`、`parent_size` |
+| `kb_chat_session` | 会话 | `kb_id`、`user_id`、`title` |
+| `kb_chat_message` | 会话消息 | `session_id`、`role`、`content`、`citations`（JSON）、`prompt_tokens`、`completion_tokens`、`model`、`latency_ms`、`status` |
+| `kb_retrieval_log` | 检索审计 | `trace_id`、`kb_id`、`user_id`、`session_id`、`query_text`、`mode`、`rerank`、`top_k`、`latency_ms`、`hit_count` |
+
+版本与切片之间的关系是：`kb_document.active_version_id` 指向当前 READY 的 `kb_document_version`；`kb_chunk` 保存的是当前文档版本生成的切片集合；`kb_document_version` 保留各版本文件元数据与摘要，但历史版本的 chunks 不并存。引用由 `kb_chat_message.citations` JSON 保存，评测结果存放在 `eval/rag/` 的文件中，不另建评测结果表。
+
+## 失败案例复盘
+
+- **DeepSeek 思考模式耗尽默认 token 预算**：默认 `max_tokens=1024` 时，DeepSeek flash 的 reasoning 会先消耗预算，导致 `content` 为空。修复为把默认值与 `.env.example` 调到 4096，并在评测和高频调用场景控制思考模式；这类问题应先核对模型协议与用量，而不是无脑重试。
+- **版本切换不是原子“双版本并存”**：上传新版本/回滚会先把文档置为 `PENDING`、删除旧 chunks，再异步重建；失败时文档与版本标记 `FAILED`，不自动回退旧版本。这样避免新旧 chunks 混用，但失败时需要重新上传或对 READY 版本再次回滚恢复，属于已知取舍。
+- **引用精度与定位粒度**：citation 的 `paragraphNo` 是解析块序号，PDF 按页解析时通常只能依赖 `pageNo + quote` 高亮；quote 取子块前 160 字符。citation precision 只有约 0.248，正确回答可能依赖多个引用，不能把“引用存在”讲成“逐句都有证据”。
+- **Rerank 没有证据时不降级**：显式请求 Rerank 但开关未启用或调用失败会返回 6003，不静默改走 HYBRID；默认关闭。固定 60 题上的提升是小样本结论，阈值 0.5/0.75 只是当前校准值。
+
 ## 3. 技术栈
 
 | 层次 | 选型 |
@@ -120,7 +203,7 @@ Redis 容器仍在 Compose 中预留，但当前版本未用于业务。
 
 - JDK 17
 - Docker（MySQL、RabbitMQ、Elasticsearch）
-- Node.js 20+ 与 pnpm（运行查看台）
+- Node.js 22.13+ 与 pnpm 11.28.5（运行查看台；pnpm 11 不支持 Node 20）
 - Python 3（运行自动评测）
 
 以下命令默认在 `RAG/` 仓库根目录执行。
@@ -183,6 +266,44 @@ pnpm preview    # 本地预览构建产物
 ```
 
 Spring Boot 默认不托管前端静态文件；生产部署时可用 Nginx 等静态服务器托管 `frontend/dist`，并将 `/api` 反向代理到后端。
+
+#### 4.4.1 常见问题：PowerShell 提示“无法将 pnpm 项识别为 cmdlet…”
+
+这表示当前 PowerShell 的 PATH 中没有 pnpm 命令，不是项目代码问题。pnpm 11.28.5 要求 Node.js ≥ 22.13：
+
+1. 安装 Node.js 22.13+（推荐 Node 24 LTS），安装时勾选 Add to PATH，然后重新打开 PowerShell。
+2. 启用或安装 pnpm（二选一），并在运行前确认版本：
+
+```powershell
+node -v
+npm -v
+corepack enable
+corepack prepare pnpm@11.28.5 --activate
+# 或：npm install -g pnpm@11.28.5
+pnpm -v
+```
+
+如果 corepack 被 PowerShell 执行策略拦截，可改用 `corepack.cmd enable`，或直接执行 `npm install -g pnpm@11.28.5`。
+
+3. 进入 `frontend` 目录（不是 `RAG` 根目录）安装和启动：
+
+```powershell
+cd frontend
+pnpm install
+pnpm dev
+```
+
+打开 `http://127.0.0.1:5173`；同时确保后端在 `http://127.0.0.1:8080` 运行，否则 `/api` 代理请求会失败。
+
+如果不想安装全局 Node，也可以使用当前 DSH 运行时自带的 Node 和 pnpm：
+
+```powershell
+$node = 'C:\Users\31902\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe'
+$pnpm = 'C:\Users\31902\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\pnpm\bin\pnpm.mjs'
+cd 'RAG\frontend'
+& $node $pnpm install --registry=https://registry.npmmirror.com
+& $node $pnpm dev --host 127.0.0.1 --port 5173 --strictPort
+```
 
 ### 4.5 运行自动评测
 
@@ -287,7 +408,6 @@ RAG/
 ├── src/main/resources/
 │   ├── application.yml
 │   └── db/migration/                 # Flyway V1 + V2 + V3
-├── docs/                             # 设计、学习与历史阶段材料
 ├── docker-compose.yml
 ├── .env.example
 ├── pom.xml
@@ -303,11 +423,9 @@ RAG/
 - **自动评测**：8 题样本、LLM 生成与 LLM judge 都存在偏差，且可能继承语料中的历史口径；当前脚本报告中的问题与参考答案不等同于人工标注。成本估算不含缓存折扣、Embedding、Rerank 和重建索引费用。
 - **界面**：查看台定位为演示与验证工具，不是完整管理后台；没有 RBAC、管理员角色、共享会话、消息编辑/重新生成、反馈和会话重命名。
 - **系统边界**：单机部署、本地文件存储、无内容去重/秒传、无高可用与多租户；Redis 容器未参与业务；没有面向生产的限流或配额控制。
-- **历史文档**：`docs/` 下多数文档形成于当前功能迭代之前（如 `docs/api.md` 不包含版本、文件预览、策略参数与自动评测说明）。本 README 与源码为准。
 
 ## 9. 相关材料
 
 - [自动评测最新报告](eval/rag/auto/auto-eval-report.md)
 - [自动评测脚本](scripts/eval_auto.py)
-- [项目学习与面试材料](docs/project-overview-and-interview.md)（写于版本迭代前，建议结合本 README 与源码使用）
-- [旧版接口文档](docs/api.md) / [架构说明](docs/architecture.md)（历史材料）
+- 固定 60 题脚本：`scripts/eval_rag.py`；语料：`eval/rag/corpus/`；历史结果：`eval/rag/results/`

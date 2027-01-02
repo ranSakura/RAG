@@ -9,3 +9,6 @@ frontend/dist/
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Local personal documents are not part of the repository
+docs/

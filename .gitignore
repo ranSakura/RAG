@@ -11,4 +11,7 @@ __pycache__/
 Thumbs.db
 
 # Local personal documents are not part of the repository
-docs/
+docs/*
+!docs/架构与设计.md
+!docs/测试与评测.md
+!docs/配置与运行.md
